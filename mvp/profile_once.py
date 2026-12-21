@@ -215,9 +215,12 @@ def profile_once(
             "top10_cuda_events": cuda_events[:10],
         }
 
+    free_b, total_b = torch.cuda.mem_get_info()
+    gpu_used_mb = round((total_b - free_b) / (1024 * 1024), 2)
     mem = {
         "gpu_allocated_peak_mb": round(torch.cuda.max_memory_allocated() / (1024 * 1024), 2),
-        "gpu_reserved_peak_mb": round(torch.cuda.max_memory_reserved() / (1024 * 1024), 2),
+        "gpu_reserved_peak_mb": gpu_used_mb,
+        "gpu_device_used_mb": gpu_used_mb,
         "host_rss_peak_mb": round(proc.memory_info().rss / (1024 * 1024), 2),
     }
     try:

@@ -127,7 +127,7 @@ def main():
     env["LD_LIBRARY_PATH"] = f"{{INFINI_ROOT}}/lib:{{INFINI_ROOT}}/lib64:{{py_lib_dst}}:" + env.get("LD_LIBRARY_PATH", "")
     env["CUDA_VISIBLE_DEVICES"] = "0"
 
-    run("pip install -q psutil janus xxhash", env=env)
+    run("pip install -q psutil janus xxhash pybind11", env=env)
     # Install xmake only if candidate touches csrc/
     proposal = json.loads((HARNESS_DIR / "proposal.json").read_text())
     all_touched = [p["file"] for p in proposal["spec"]["patches"]] + [p["file"] for p in accepted_patches]

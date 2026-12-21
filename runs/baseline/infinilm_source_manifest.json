@@ -1,0 +1,2071 @@
+{
+  "python/infinilm": [
+    {
+      "path": "python/infinilm/__init__.py",
+      "lines": 22,
+      "bytes": 376
+    },
+    {
+      "path": "python/infinilm/_core/__init__.py",
+      "lines": 81,
+      "bytes": 1129
+    },
+    {
+      "path": "python/infinilm/_core/context.py",
+      "lines": 26,
+      "bytes": 491
+    },
+    {
+      "path": "python/infinilm/_core/device.py",
+      "lines": 67,
+      "bytes": 2377
+    },
+    {
+      "path": "python/infinilm/_core/dtype.py",
+      "lines": 51,
+      "bytes": 1514
+    },
+    {
+      "path": "python/infinilm/_core/lib/__init__.py",
+      "lines": 8,
+      "bytes": 215
+    },
+    {
+      "path": "python/infinilm/_core/ops/__init__.py",
+      "lines": 15,
+      "bytes": 337
+    },
+    {
+      "path": "python/infinilm/_core/tensor.py",
+      "lines": 210,
+      "bytes": 6189
+    },
+    {
+      "path": "python/infinilm/_core/utils.py",
+      "lines": 98,
+      "bytes": 3205
+    },
+    {
+      "path": "python/infinilm/_lib/__init__.py",
+      "lines": 1,
+      "bytes": 78
+    },
+    {
+      "path": "python/infinilm/_safetensors_mmap.py",
+      "lines": 216,
+      "bytes": 7622
+    },
+    {
+      "path": "python/infinilm/base_config.py",
+      "lines": 599,
+      "bytes": 20456
+    },
+    {
+      "path": "python/infinilm/cache/__init__.py",
+      "lines": 3,
+      "bytes": 144
+    },
+    {
+      "path": "python/infinilm/cache/cache.py",
+      "lines": 29,
+      "bytes": 808
+    },
+    {
+      "path": "python/infinilm/config/__init__.py",
+      "lines": 4,
+      "bytes": 130
+    },
+    {
+      "path": "python/infinilm/config/engine_config.py",
+      "lines": 106,
+      "bytes": 4630
+    },
+    {
+      "path": "python/infinilm/config/kv_transfer.py",
+      "lines": 65,
+      "bytes": 2769
+    },
+    {
+      "path": "python/infinilm/diffusion/__init__.py",
+      "lines": 1,
+      "bytes": 80
+    },
+    {
+      "path": "python/infinilm/diffusion/clover.py",
+      "lines": 264,
+      "bytes": 10488
+    },
+    {
+      "path": "python/infinilm/diffusion/frontier.py",
+      "lines": 43,
+      "bytes": 1797
+    },
+    {
+      "path": "python/infinilm/distributed/__init__.py",
+      "lines": 3,
+      "bytes": 62
+    },
+    {
+      "path": "python/infinilm/distributed/dist_config.py",
+      "lines": 95,
+      "bytes": 2481
+    },
+    {
+      "path": "python/infinilm/distributed/pipeline_transport.py",
+      "lines": 426,
+      "bytes": 16656
+    },
+    {
+      "path": "python/infinilm/exception_utils.py",
+      "lines": 76,
+      "bytes": 2332
+    },
+    {
+      "path": "python/infinilm/infer_engine.py",
+      "lines": 886,
+      "bytes": 33977
+    },
+    {
+      "path": "python/infinilm/kv_connector/__init__.py",
+      "lines": 36,
+      "bytes": 835
+    },
+    {
+      "path": "python/infinilm/kv_connector/base.py",
+      "lines": 264,
+      "bytes": 8577
+    },
+    {
+      "path": "python/infinilm/kv_connector/factory.py",
+      "lines": 70,
+      "bytes": 2308
+    },
+    {
+      "path": "python/infinilm/kv_connector/mooncake/__init__.py",
+      "lines": 1,
+      "bytes": 37
+    },
+    {
+      "path": "python/infinilm/kv_connector/mooncake/mooncake_connector.py",
+      "lines": 160,
+      "bytes": 5322
+    },
+    {
+      "path": "python/infinilm/kv_connector/mooncake/mooncake_connector_scheduler.py",
+      "lines": 226,
+      "bytes": 8907
+    },
+    {
+      "path": "python/infinilm/kv_connector/mooncake/mooncake_connector_worker.py",
+      "lines": 1156,
+      "bytes": 44840
+    },
+    {
+      "path": "python/infinilm/kv_connector/mooncake/mooncake_utils.py",
+      "lines": 288,
+      "bytes": 9210
+    },
+    {
+      "path": "python/infinilm/lib/__init__.py",
+      "lines": 8,
+      "bytes": 172
+    },
+    {
+      "path": "python/infinilm/llm/__init__.py",
+      "lines": 44,
+      "bytes": 1035
+    },
+    {
+      "path": "python/infinilm/llm/cache_manager.py",
+      "lines": 430,
+      "bytes": 18685
+    },
+    {
+      "path": "python/infinilm/llm/llm.py",
+      "lines": 1532,
+      "bytes": 64527
+    },
+    {
+      "path": "python/infinilm/llm/mamba_snapshot_pool.py",
+      "lines": 508,
+      "bytes": 21141
+    },
+    {
+      "path": "python/infinilm/llm/model_runner/__init__.py",
+      "lines": 1,
+      "bytes": 28
+    },
+    {
+      "path": "python/infinilm/llm/model_runner/model_runner.py",
+      "lines": 407,
+      "bytes": 15921
+    },
+    {
+      "path": "python/infinilm/llm/model_runner/speculative_runner.py",
+      "lines": 315,
+      "bytes": 13780
+    },
+    {
+      "path": "python/infinilm/llm/nsa_paged_owner.py",
+      "lines": 338,
+      "bytes": 11658
+    },
+    {
+      "path": "python/infinilm/llm/prefix_cache.py",
+      "lines": 28,
+      "bytes": 823
+    },
+    {
+      "path": "python/infinilm/llm/request.py",
+      "lines": 446,
+      "bytes": 15545
+    },
+    {
+      "path": "python/infinilm/llm/sampling_params.py",
+      "lines": 41,
+      "bytes": 1206
+    },
+    {
+      "path": "python/infinilm/llm/scheduler.py",
+      "lines": 1442,
+      "bytes": 66068
+    },
+    {
+      "path": "python/infinilm/llm/scheduler_stats.py",
+      "lines": 132,
+      "bytes": 5153
+    },
+    {
+      "path": "python/infinilm/llm/static_scheduler.py",
+      "lines": 499,
+      "bytes": 21252
+    },
+    {
+      "path": "python/infinilm/modeling_utils.py",
+      "lines": 1350,
+      "bytes": 53135
+    },
+    {
+      "path": "python/infinilm/moe_config.py",
+      "lines": 105,
+      "bytes": 3290
+    },
+    {
+      "path": "python/infinilm/multimodal/__init__.py",
+      "lines": 1,
+      "bytes": 32
+    },
+    {
+      "path": "python/infinilm/multimodal/multimodal.py",
+      "lines": 88,
+      "bytes": 2709
+    },
+    {
+      "path": "python/infinilm/processors/__init__.py",
+      "lines": 41,
+      "bytes": 1514
+    },
+    {
+      "path": "python/infinilm/processors/baichuan_processor.py",
+      "lines": 88,
+      "bytes": 4098
+    },
+    {
+      "path": "python/infinilm/processors/basic_llm_processor.py",
+      "lines": 387,
+      "bytes": 16165
+    },
+    {
+      "path": "python/infinilm/processors/chatglm_processor.py",
+      "lines": 38,
+      "bytes": 1473
+    },
+    {
+      "path": "python/infinilm/processors/deepseek_processor.py",
+      "lines": 41,
+      "bytes": 1497
+    },
+    {
+      "path": "python/infinilm/processors/deepseek_v4_processor.py",
+      "lines": 60,
+      "bytes": 2376
+    },
+    {
+      "path": "python/infinilm/processors/ernie4_5_vl_processor.py",
+      "lines": 455,
+      "bytes": 17158
+    },
+    {
+      "path": "python/infinilm/processors/gpt2_processor.py",
+      "lines": 38,
+      "bytes": 1229
+    },
+    {
+      "path": "python/infinilm/processors/history_encoding.py",
+      "lines": 57,
+      "bytes": 2239
+    },
+    {
+      "path": "python/infinilm/processors/kimi_k3_processor.py",
+      "lines": 200,
+      "bytes": 7749
+    },
+    {
+      "path": "python/infinilm/processors/llama_processor.py",
+      "lines": 29,
+      "bytes": 1046
+    },
+    {
+      "path": "python/infinilm/processors/mamba_processor.py",
+      "lines": 30,
+      "bytes": 931
+    },
+    {
+      "path": "python/infinilm/processors/minicpmv_processor.py",
+      "lines": 351,
+      "bytes": 13842
+    },
+    {
+      "path": "python/infinilm/processors/processor.py",
+      "lines": 119,
+      "bytes": 4824
+    },
+    {
+      "path": "python/infinilm/processors/qwen3_5_processor.py",
+      "lines": 546,
+      "bytes": 20346
+    },
+    {
+      "path": "python/infinilm/processors/qwen3_next_processor.py",
+      "lines": 28,
+      "bytes": 816
+    },
+    {
+      "path": "python/infinilm/processors/recurrent_inputs.py",
+      "lines": 36,
+      "bytes": 1331
+    },
+    {
+      "path": "python/infinilm/processors/sentencepiece_processor.py",
+      "lines": 80,
+      "bytes": 2382
+    },
+    {
+      "path": "python/infinilm/processors/videonsa_processor.py",
+      "lines": 554,
+      "bytes": 22309
+    },
+    {
+      "path": "python/infinilm/server/__init__.py",
+      "lines": 1,
+      "bytes": 32
+    },
+    {
+      "path": "python/infinilm/server/agent_protocol.py",
+      "lines": 479,
+      "bytes": 21055
+    },
+    {
+      "path": "python/infinilm/server/clover_server.py",
+      "lines": 232,
+      "bytes": 8485
+    },
+    {
+      "path": "python/infinilm/server/inference_server.py",
+      "lines": 1009,
+      "bytes": 39054
+    },
+    {
+      "path": "python/infinilm/server/mooncake_proxy_server.py",
+      "lines": 410,
+      "bytes": 13285
+    },
+    {
+      "path": "python/infinilm/server/pipeline_worker.py",
+      "lines": 71,
+      "bytes": 2110
+    },
+    {
+      "path": "python/infinilm/server/tool_parsers/__init__.py",
+      "lines": 475,
+      "bytes": 19243
+    },
+    {
+      "path": "python/infinilm/server/tool_parsers/structured.py",
+      "lines": 80,
+      "bytes": 3148
+    }
+  ],
+  "csrc": [
+    {
+      "path": "csrc/backends/attention_backends.hpp",
+      "lines": 59,
+      "bytes": 1746
+    },
+    {
+      "path": "csrc/cache/base_cache.hpp",
+      "lines": 19,
+      "bytes": 382
+    },
+    {
+      "path": "csrc/cache/cache.hpp",
+      "lines": 4,
+      "bytes": 64
+    },
+    {
+      "path": "csrc/cache/kv_cache.cpp",
+      "lines": 233,
+      "bytes": 7915
+    },
+    {
+      "path": "csrc/cache/kv_cache.hpp",
+      "lines": 84,
+      "bytes": 2442
+    },
+    {
+      "path": "csrc/cache/mamba_cache.cpp",
+      "lines": 114,
+      "bytes": 4781
+    },
+    {
+      "path": "csrc/cache/mamba_cache.hpp",
+      "lines": 50,
+      "bytes": 1394
+    },
+    {
+      "path": "csrc/config/config_factory.cpp",
+      "lines": 21,
+      "bytes": 839
+    },
+    {
+      "path": "csrc/config/config_factory.hpp",
+      "lines": 14,
+      "bytes": 278
+    },
+    {
+      "path": "csrc/config/model_config.cpp",
+      "lines": 71,
+      "bytes": 2228
+    },
+    {
+      "path": "csrc/config/model_config.hpp",
+      "lines": 162,
+      "bytes": 5706
+    },
+    {
+      "path": "csrc/config/quant_config.cpp",
+      "lines": 84,
+      "bytes": 5025
+    },
+    {
+      "path": "csrc/config/quant_config.hpp",
+      "lines": 54,
+      "bytes": 1847
+    },
+    {
+      "path": "csrc/debug_utils/hooks.cpp",
+      "lines": 44,
+      "bytes": 1516
+    },
+    {
+      "path": "csrc/debug_utils/hooks.hpp",
+      "lines": 186,
+      "bytes": 10400
+    },
+    {
+      "path": "csrc/debug_utils/tensor_utils.hpp",
+      "lines": 187,
+      "bytes": 8680
+    },
+    {
+      "path": "csrc/engine/compiler/graph_compiler.hpp",
+      "lines": 122,
+      "bytes": 4294
+    },
+    {
+      "path": "csrc/engine/compiler/paged_compiler.cpp",
+      "lines": 546,
+      "bytes": 26130
+    },
+    {
+      "path": "csrc/engine/compiler/paged_compiler.hpp",
+      "lines": 75,
+      "bytes": 2477
+    },
+    {
+      "path": "csrc/engine/compiler/paged_decode_bucket.hpp",
+      "lines": 132,
+      "bytes": 4941
+    },
+    {
+      "path": "csrc/engine/compiler/paged_prepare_inputs.hpp",
+      "lines": 46,
+      "bytes": 1980
+    },
+    {
+      "path": "csrc/engine/compiler/prepare_state_guard.hpp",
+      "lines": 198,
+      "bytes": 7746
+    },
+    {
+      "path": "csrc/engine/compiler/static_batching_compiler.cpp",
+      "lines": 238,
+      "bytes": 12587
+    },
+    {
+      "path": "csrc/engine/compiler/static_batching_compiler.hpp",
+      "lines": 41,
+      "bytes": 1226
+    },
+    {
+      "path": "csrc/engine/distributed/communication_group.cpp",
+      "lines": 570,
+      "bytes": 23354
+    },
+    {
+      "path": "csrc/engine/distributed/communication_group.hpp",
+      "lines": 124,
+      "bytes": 5064
+    },
+    {
+      "path": "csrc/engine/distributed/dist_config.cpp",
+      "lines": 38,
+      "bytes": 1246
+    },
+    {
+      "path": "csrc/engine/distributed/dist_config.hpp",
+      "lines": 30,
+      "bytes": 799
+    },
+    {
+      "path": "csrc/engine/distributed/distributed.hpp",
+      "lines": 4,
+      "bytes": 76
+    },
+    {
+      "path": "csrc/engine/distributed/tcp_rendezvous.cpp",
+      "lines": 197,
+      "bytes": 6806
+    },
+    {
+      "path": "csrc/engine/distributed/tcp_rendezvous.hpp",
+      "lines": 35,
+      "bytes": 1241
+    },
+    {
+      "path": "csrc/engine/infer_engine.cpp",
+      "lines": 690,
+      "bytes": 26498
+    },
+    {
+      "path": "csrc/engine/infer_engine.hpp",
+      "lines": 101,
+      "bytes": 3750
+    },
+    {
+      "path": "csrc/engine/nsa_owner_input.hpp",
+      "lines": 119,
+      "bytes": 5454
+    },
+    {
+      "path": "csrc/engine/nsa_run_failure.hpp",
+      "lines": 23,
+      "bytes": 1083
+    },
+    {
+      "path": "csrc/engine/rank_barrier.cpp",
+      "lines": 93,
+      "bytes": 2255
+    },
+    {
+      "path": "csrc/engine/rank_barrier.hpp",
+      "lines": 27,
+      "bytes": 597
+    },
+    {
+      "path": "csrc/engine/rank_worker.cpp",
+      "lines": 1247,
+      "bytes": 61030
+    },
+    {
+      "path": "csrc/engine/rank_worker.hpp",
+      "lines": 250,
+      "bytes": 9879
+    },
+    {
+      "path": "csrc/engine/request_sampling.cpp",
+      "lines": 117,
+      "bytes": 5529
+    },
+    {
+      "path": "csrc/engine/request_sampling.hpp",
+      "lines": 13,
+      "bytes": 365
+    },
+    {
+      "path": "csrc/engine/static_decode_metadata.hpp",
+      "lines": 240,
+      "bytes": 13111
+    },
+    {
+      "path": "csrc/execution/graph/graph.cc",
+      "lines": 459,
+      "bytes": 16010
+    },
+    {
+      "path": "csrc/execution/graph/graph.hpp",
+      "lines": 164,
+      "bytes": 6165
+    },
+    {
+      "path": "csrc/execution/graph/graph_manager.hpp",
+      "lines": 37,
+      "bytes": 812
+    },
+    {
+      "path": "csrc/execution/paged_cache_checks.hpp",
+      "lines": 22,
+      "bytes": 806
+    },
+    {
+      "path": "csrc/execution/submit.hpp",
+      "lines": 202,
+      "bytes": 7984
+    },
+    {
+      "path": "csrc/execution/tensor_checks.hpp",
+      "lines": 278,
+      "bytes": 10452
+    },
+    {
+      "path": "csrc/execution/tensor_expressions.hpp",
+      "lines": 69,
+      "bytes": 3606
+    },
+    {
+      "path": "csrc/execution/trace/op_trace.cc",
+      "lines": 10,
+      "bytes": 245
+    },
+    {
+      "path": "csrc/execution/trace/op_trace.hpp",
+      "lines": 103,
+      "bytes": 3096
+    },
+    {
+      "path": "csrc/execution/trace/op_type.hpp",
+      "lines": 176,
+      "bytes": 3955
+    },
+    {
+      "path": "csrc/execution/trace/op_type_registry.hpp",
+      "lines": 48,
+      "bytes": 1661
+    },
+    {
+      "path": "csrc/global_state/forward_context.hpp",
+      "lines": 136,
+      "bytes": 7135
+    },
+    {
+      "path": "csrc/global_state/global_state.hpp",
+      "lines": 4,
+      "bytes": 76
+    },
+    {
+      "path": "csrc/global_state/infinilm_config.hpp",
+      "lines": 41,
+      "bytes": 1326
+    },
+    {
+      "path": "csrc/layers/attention/attention.cpp",
+      "lines": 234,
+      "bytes": 12269
+    },
+    {
+      "path": "csrc/layers/attention/attention.hpp",
+      "lines": 81,
+      "bytes": 3605
+    },
+    {
+      "path": "csrc/layers/attention/attention_checks.hpp",
+      "lines": 34,
+      "bytes": 1310
+    },
+    {
+      "path": "csrc/layers/attention/backends/attention_layer.cpp",
+      "lines": 149,
+      "bytes": 7388
+    },
+    {
+      "path": "csrc/layers/attention/backends/attention_layer.hpp",
+      "lines": 66,
+      "bytes": 2726
+    },
+    {
+      "path": "csrc/layers/attention/backends/flash_attn.cpp",
+      "lines": 150,
+      "bytes": 9260
+    },
+    {
+      "path": "csrc/layers/attention/backends/flash_attn.hpp",
+      "lines": 59,
+      "bytes": 2708
+    },
+    {
+      "path": "csrc/layers/attention/backends/paged_attn.cpp",
+      "lines": 131,
+      "bytes": 7893
+    },
+    {
+      "path": "csrc/layers/attention/backends/paged_attn.hpp",
+      "lines": 58,
+      "bytes": 2639
+    },
+    {
+      "path": "csrc/layers/attention/backends/static_attn.cpp",
+      "lines": 507,
+      "bytes": 28449
+    },
+    {
+      "path": "csrc/layers/attention/backends/static_attn.hpp",
+      "lines": 80,
+      "bytes": 3736
+    },
+    {
+      "path": "csrc/layers/attention/kv_cache_quant_params.cpp",
+      "lines": 41,
+      "bytes": 1671
+    },
+    {
+      "path": "csrc/layers/causal_lm_templates/text_causal_lm.hpp",
+      "lines": 168,
+      "bytes": 7704
+    },
+    {
+      "path": "csrc/layers/causal_lm_templates/text_decoder_layer.hpp",
+      "lines": 89,
+      "bytes": 4283
+    },
+    {
+      "path": "csrc/layers/causal_lm_templates/text_model.hpp",
+      "lines": 261,
+      "bytes": 12752
+    },
+    {
+      "path": "csrc/layers/common_modules.hpp",
+      "lines": 20,
+      "bytes": 521
+    },
+    {
+      "path": "csrc/layers/embedding/embedding.cpp",
+      "lines": 71,
+      "bytes": 2892
+    },
+    {
+      "path": "csrc/layers/embedding/embedding.hpp",
+      "lines": 83,
+      "bytes": 2955
+    },
+    {
+      "path": "csrc/layers/linear/base_linear.cpp",
+      "lines": 354,
+      "bytes": 16877
+    },
+    {
+      "path": "csrc/layers/linear/base_linear.hpp",
+      "lines": 95,
+      "bytes": 4694
+    },
+    {
+      "path": "csrc/layers/linear/dense.hpp",
+      "lines": 126,
+      "bytes": 6488
+    },
+    {
+      "path": "csrc/layers/linear/fused_linear.cpp",
+      "lines": 306,
+      "bytes": 15458
+    },
+    {
+      "path": "csrc/layers/linear/fused_linear.hpp",
+      "lines": 138,
+      "bytes": 6562
+    },
+    {
+      "path": "csrc/layers/linear/linear.cpp",
+      "lines": 109,
+      "bytes": 5476
+    },
+    {
+      "path": "csrc/layers/linear/linear.hpp",
+      "lines": 84,
+      "bytes": 3824
+    },
+    {
+      "path": "csrc/layers/mlp/fused_activation.hpp",
+      "lines": 112,
+      "bytes": 6041
+    },
+    {
+      "path": "csrc/layers/mlp/mlp.cpp",
+      "lines": 75,
+      "bytes": 3956
+    },
+    {
+      "path": "csrc/layers/mlp/mlp.hpp",
+      "lines": 62,
+      "bytes": 1928
+    },
+    {
+      "path": "csrc/layers/moe/common/moe_types.hpp",
+      "lines": 95,
+      "bytes": 2721
+    },
+    {
+      "path": "csrc/layers/moe/common/topk_output.hpp",
+      "lines": 13,
+      "bytes": 270
+    },
+    {
+      "path": "csrc/layers/moe/dispatcher/base_dispatcher.hpp",
+      "lines": 35,
+      "bytes": 1012
+    },
+    {
+      "path": "csrc/layers/moe/dispatcher/dispatcher_factory.cpp",
+      "lines": 29,
+      "bytes": 1129
+    },
+    {
+      "path": "csrc/layers/moe/dispatcher/dispatcher_factory.hpp",
+      "lines": 16,
+      "bytes": 491
+    },
+    {
+      "path": "csrc/layers/moe/dispatcher/standard_dispatcher.cpp",
+      "lines": 80,
+      "bytes": 3458
+    },
+    {
+      "path": "csrc/layers/moe/dispatcher/standard_dispatcher.hpp",
+      "lines": 34,
+      "bytes": 1269
+    },
+    {
+      "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.cpp",
+      "lines": 194,
+      "bytes": 7986
+    },
+    {
+      "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.hpp",
+      "lines": 32,
+      "bytes": 1350
+    },
+    {
+      "path": "csrc/layers/moe/ep/base_ep_dispatcher.cpp",
+      "lines": 98,
+      "bytes": 4013
+    },
+    {
+      "path": "csrc/layers/moe/ep/base_ep_dispatcher.hpp",
+      "lines": 36,
+      "bytes": 1099
+    },
+    {
+      "path": "csrc/layers/moe/ep/deepep_dispatcher.cpp",
+      "lines": 52,
+      "bytes": 1914
+    },
+    {
+      "path": "csrc/layers/moe/ep/deepep_dispatcher.hpp",
+      "lines": 32,
+      "bytes": 1079
+    },
+    {
+      "path": "csrc/layers/moe/ep/ep_config.cpp",
+      "lines": 112,
+      "bytes": 3769
+    },
+    {
+      "path": "csrc/layers/moe/ep/ep_config.hpp",
+      "lines": 51,
+      "bytes": 1188
+    },
+    {
+      "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.cpp",
+      "lines": 67,
+      "bytes": 2614
+    },
+    {
+      "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.hpp",
+      "lines": 22,
+      "bytes": 843
+    },
+    {
+      "path": "csrc/layers/moe/experts/fused_moe_experts.cpp",
+      "lines": 110,
+      "bytes": 6346
+    },
+    {
+      "path": "csrc/layers/moe/experts/fused_moe_experts.hpp",
+      "lines": 41,
+      "bytes": 982
+    },
+    {
+      "path": "csrc/layers/moe/fused_moe.cpp",
+      "lines": 98,
+      "bytes": 4963
+    },
+    {
+      "path": "csrc/layers/moe/fused_moe.hpp",
+      "lines": 32,
+      "bytes": 1161
+    },
+    {
+      "path": "csrc/layers/moe/legacy/moe_mlp.cpp",
+      "lines": 73,
+      "bytes": 3394
+    },
+    {
+      "path": "csrc/layers/moe/legacy/moe_mlp.hpp",
+      "lines": 37,
+      "bytes": 1424
+    },
+    {
+      "path": "csrc/layers/moe/router/topk_router.cpp",
+      "lines": 177,
+      "bytes": 8523
+    },
+    {
+      "path": "csrc/layers/moe/router/topk_router.hpp",
+      "lines": 47,
+      "bytes": 1378
+    },
+    {
+      "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.cpp",
+      "lines": 253,
+      "bytes": 11688
+    },
+    {
+      "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.hpp",
+      "lines": 45,
+      "bytes": 1557
+    },
+    {
+      "path": "csrc/layers/moe/runner/cuda_fused_moe_runner_fail_stop.hpp",
+      "lines": 13,
+      "bytes": 484
+    },
+    {
+      "path": "csrc/layers/normalization/checks.hpp",
+      "lines": 33,
+      "bytes": 2035
+    },
+    {
+      "path": "csrc/layers/normalization/layer_norm.cpp",
+      "lines": 58,
+      "bytes": 2308
+    },
+    {
+      "path": "csrc/layers/normalization/layer_norm.hpp",
+      "lines": 57,
+      "bytes": 1763
+    },
+    {
+      "path": "csrc/layers/normalization/rmsnorm.cpp",
+      "lines": 89,
+      "bytes": 4048
+    },
+    {
+      "path": "csrc/layers/normalization/rmsnorm.hpp",
+      "lines": 94,
+      "bytes": 3147
+    },
+    {
+      "path": "csrc/layers/quantization/awq.cpp",
+      "lines": 124,
+      "bytes": 6419
+    },
+    {
+      "path": "csrc/layers/quantization/awq.hpp",
+      "lines": 63,
+      "bytes": 2174
+    },
+    {
+      "path": "csrc/layers/quantization/base_quantization.cpp",
+      "lines": 29,
+      "bytes": 966
+    },
+    {
+      "path": "csrc/layers/quantization/base_quantization.hpp",
+      "lines": 141,
+      "bytes": 5156
+    },
+    {
+      "path": "csrc/layers/quantization/compressed_tensors.cpp",
+      "lines": 163,
+      "bytes": 7592
+    },
+    {
+      "path": "csrc/layers/quantization/compressed_tensors.hpp",
+      "lines": 49,
+      "bytes": 2353
+    },
+    {
+      "path": "csrc/layers/quantization/gptq.cpp",
+      "lines": 118,
+      "bytes": 6346
+    },
+    {
+      "path": "csrc/layers/quantization/gptq.hpp",
+      "lines": 59,
+      "bytes": 2059
+    },
+    {
+      "path": "csrc/layers/quantization/kv_quant.cpp",
+      "lines": 95,
+      "bytes": 4050
+    },
+    {
+      "path": "csrc/layers/quantization/kv_quant.hpp",
+      "lines": 46,
+      "bytes": 1471
+    },
+    {
+      "path": "csrc/layers/quantization/none_quantization.cpp",
+      "lines": 212,
+      "bytes": 9482
+    },
+    {
+      "path": "csrc/layers/quantization/none_quantization.hpp",
+      "lines": 75,
+      "bytes": 2786
+    },
+    {
+      "path": "csrc/layers/quantization/quantization.hpp",
+      "lines": 8,
+      "bytes": 188
+    },
+    {
+      "path": "csrc/layers/quantization/quantization_scheme.hpp",
+      "lines": 17,
+      "bytes": 237
+    },
+    {
+      "path": "csrc/layers/quantization/w4_execution.cpp",
+      "lines": 80,
+      "bytes": 4211
+    },
+    {
+      "path": "csrc/layers/quantization/w4_execution.hpp",
+      "lines": 30,
+      "bytes": 1553
+    },
+    {
+      "path": "csrc/layers/quantization/w4_marlin_adapter.cpp",
+      "lines": 236,
+      "bytes": 12351
+    },
+    {
+      "path": "csrc/layers/quantization/w4_marlin_adapter.hpp",
+      "lines": 29,
+      "bytes": 1200
+    },
+    {
+      "path": "csrc/layers/quantization/w4_model_plan.hpp",
+      "lines": 102,
+      "bytes": 4018
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rope.cpp",
+      "lines": 413,
+      "bytes": 18633
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rope.hpp",
+      "lines": 122,
+      "bytes": 5411
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rope_scaling_configs.cpp",
+      "lines": 193,
+      "bytes": 6909
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rope_scaling_configs.hpp",
+      "lines": 131,
+      "bytes": 4503
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rope_scaling_creators.cpp",
+      "lines": 117,
+      "bytes": 5110
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rotary_embedding.cpp",
+      "lines": 133,
+      "bytes": 5611
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rotary_embedding.hpp",
+      "lines": 41,
+      "bytes": 1378
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.cpp",
+      "lines": 42,
+      "bytes": 1576
+    },
+    {
+      "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.hpp",
+      "lines": 35,
+      "bytes": 1170
+    },
+    {
+      "path": "csrc/models/baichuan/baichuan_for_causal_lm.cpp",
+      "lines": 44,
+      "bytes": 1431
+    },
+    {
+      "path": "csrc/models/baichuan/baichuan_for_causal_lm.hpp",
+      "lines": 12,
+      "bytes": 374
+    },
+    {
+      "path": "csrc/models/chatglm/chatglm_for_causal_lm.cpp",
+      "lines": 59,
+      "bytes": 2134
+    },
+    {
+      "path": "csrc/models/chatglm/chatglm_for_causal_lm.hpp",
+      "lines": 21,
+      "bytes": 718
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_decoder_layer.cpp",
+      "lines": 83,
+      "bytes": 4439
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_decoder_layer.hpp",
+      "lines": 43,
+      "bytes": 1503
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_for_causal_lm.cpp",
+      "lines": 146,
+      "bytes": 8309
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_gdn.cpp",
+      "lines": 111,
+      "bytes": 6868
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_gdn.hpp",
+      "lines": 22,
+      "bytes": 929
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_moe.cpp",
+      "lines": 104,
+      "bytes": 6234
+    },
+    {
+      "path": "csrc/models/clover_moe/clover_moe.hpp",
+      "lines": 26,
+      "bytes": 1081
+    },
+    {
+      "path": "csrc/models/deepseek/deepseek_decoder_layer.cpp",
+      "lines": 67,
+      "bytes": 3899
+    },
+    {
+      "path": "csrc/models/deepseek/deepseek_decoder_layer.hpp",
+      "lines": 44,
+      "bytes": 1673
+    },
+    {
+      "path": "csrc/models/deepseek/deepseek_for_causal_lm.cpp",
+      "lines": 106,
+      "bytes": 4670
+    },
+    {
+      "path": "csrc/models/deepseek/deepseek_for_causal_lm.hpp",
+      "lines": 25,
+      "bytes": 1076
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_allocate_kv_cache_tensors.cpp",
+      "lines": 99,
+      "bytes": 4308
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_attention.cpp",
+      "lines": 220,
+      "bytes": 13620
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_attention.hpp",
+      "lines": 59,
+      "bytes": 2895
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_decoder_layer.cpp",
+      "lines": 69,
+      "bytes": 4179
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_decoder_layer.hpp",
+      "lines": 44,
+      "bytes": 1939
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_for_causal_lm.cpp",
+      "lines": 194,
+      "bytes": 9736
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_for_causal_lm.hpp",
+      "lines": 78,
+      "bytes": 3373
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_mla_attention.cpp",
+      "lines": 412,
+      "bytes": 26063
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_mla_attention.hpp",
+      "lines": 73,
+      "bytes": 3914
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_moe.cpp",
+      "lines": 306,
+      "bytes": 16937
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_moe.hpp",
+      "lines": 86,
+      "bytes": 3484
+    },
+    {
+      "path": "csrc/models/deepseek_v2/deepseek_v2_utils.hpp",
+      "lines": 37,
+      "bytes": 1127
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_attention.cpp",
+      "lines": 395,
+      "bytes": 21629
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_attention.hpp",
+      "lines": 71,
+      "bytes": 3262
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_decoder_layer.cpp",
+      "lines": 98,
+      "bytes": 5177
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_decoder_layer.hpp",
+      "lines": 40,
+      "bytes": 1694
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_for_causal_lm.cpp",
+      "lines": 161,
+      "bytes": 7030
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_for_causal_lm.hpp",
+      "lines": 31,
+      "bytes": 1343
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_model.cpp",
+      "lines": 154,
+      "bytes": 8673
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_model.hpp",
+      "lines": 50,
+      "bytes": 2301
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_moe.cpp",
+      "lines": 439,
+      "bytes": 25795
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_moe.hpp",
+      "lines": 106,
+      "bytes": 4587
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_vision.cpp",
+      "lines": 512,
+      "bytes": 28096
+    },
+    {
+      "path": "csrc/models/ernie4_5_vl/ernie4_5_vision.hpp",
+      "lines": 141,
+      "bytes": 6003
+    },
+    {
+      "path": "csrc/models/fm9g/fm9g_for_causal_lm.cpp",
+      "lines": 34,
+      "bytes": 1086
+    },
+    {
+      "path": "csrc/models/fm9g/fm9g_for_causal_lm.hpp",
+      "lines": 99,
+      "bytes": 4093
+    },
+    {
+      "path": "csrc/models/glm4/glm4_decoder_layer.cpp",
+      "lines": 86,
+      "bytes": 4297
+    },
+    {
+      "path": "csrc/models/glm4/glm4_decoder_layer.hpp",
+      "lines": 36,
+      "bytes": 1462
+    },
+    {
+      "path": "csrc/models/glm4/glm4_for_causal_lm.cpp",
+      "lines": 36,
+      "bytes": 1115
+    },
+    {
+      "path": "csrc/models/glm4/glm4_for_causal_lm.hpp",
+      "lines": 15,
+      "bytes": 463
+    },
+    {
+      "path": "csrc/models/gpt2/gpt2_for_causal_lm.cpp",
+      "lines": 405,
+      "bytes": 19631
+    },
+    {
+      "path": "csrc/models/gpt2/gpt2_for_causal_lm.hpp",
+      "lines": 118,
+      "bytes": 4901
+    },
+    {
+      "path": "csrc/models/infinilm_model.cpp",
+      "lines": 212,
+      "bytes": 9528
+    },
+    {
+      "path": "csrc/models/infinilm_model.hpp",
+      "lines": 130,
+      "bytes": 6642
+    },
+    {
+      "path": "csrc/models/internlm3/internlm3_for_causal_lm.cpp",
+      "lines": 31,
+      "bytes": 976
+    },
+    {
+      "path": "csrc/models/internlm3/internlm3_for_causal_lm.hpp",
+      "lines": 12,
+      "bytes": 378
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_attention.cpp",
+      "lines": 200,
+      "bytes": 11549
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_attention.hpp",
+      "lines": 60,
+      "bytes": 2403
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_decoder_layer.cpp",
+      "lines": 75,
+      "bytes": 3845
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_decoder_layer.hpp",
+      "lines": 43,
+      "bytes": 1438
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_for_conditional_generation.cpp",
+      "lines": 170,
+      "bytes": 8410
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_for_conditional_generation.hpp",
+      "lines": 43,
+      "bytes": 1629
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_moe.cpp",
+      "lines": 188,
+      "bytes": 8859
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_moe.hpp",
+      "lines": 65,
+      "bytes": 2361
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_vision.cpp",
+      "lines": 500,
+      "bytes": 24749
+    },
+    {
+      "path": "csrc/models/kimi_k25/kimi_k25_vision.hpp",
+      "lines": 155,
+      "bytes": 5759
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_allocate_cache.cpp",
+      "lines": 93,
+      "bytes": 4202
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_allocate_cache.hpp",
+      "lines": 16,
+      "bytes": 506
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_decoder_layer.cpp",
+      "lines": 172,
+      "bytes": 8867
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_decoder_layer.hpp",
+      "lines": 60,
+      "bytes": 2479
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_delta_attention.cpp",
+      "lines": 271,
+      "bytes": 13606
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_delta_attention.hpp",
+      "lines": 83,
+      "bytes": 2954
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_for_conditional_generation.cpp",
+      "lines": 213,
+      "bytes": 10535
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_for_conditional_generation.hpp",
+      "lines": 42,
+      "bytes": 1711
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_mla_attention.cpp",
+      "lines": 185,
+      "bytes": 9229
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_mla_attention.hpp",
+      "lines": 52,
+      "bytes": 1943
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_moe.cpp",
+      "lines": 223,
+      "bytes": 10697
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_moe.hpp",
+      "lines": 99,
+      "bytes": 3476
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_pipeline_partition.hpp",
+      "lines": 38,
+      "bytes": 1168
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_text_model.cpp",
+      "lines": 237,
+      "bytes": 10990
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_text_model.hpp",
+      "lines": 74,
+      "bytes": 3283
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_vision.cpp",
+      "lines": 449,
+      "bytes": 22604
+    },
+    {
+      "path": "csrc/models/kimi_k3/kimi_k3_vision.hpp",
+      "lines": 147,
+      "bytes": 5422
+    },
+    {
+      "path": "csrc/models/llama/llama_for_causal_lm.cpp",
+      "lines": 46,
+      "bytes": 1586
+    },
+    {
+      "path": "csrc/models/llama/llama_for_causal_lm.hpp",
+      "lines": 24,
+      "bytes": 766
+    },
+    {
+      "path": "csrc/models/mamba/mamba_for_causal_lm.cpp",
+      "lines": 590,
+      "bytes": 31609
+    },
+    {
+      "path": "csrc/models/mamba/mamba_for_causal_lm.hpp",
+      "lines": 107,
+      "bytes": 4752
+    },
+    {
+      "path": "csrc/models/mamba/mamba_state_routing.hpp",
+      "lines": 108,
+      "bytes": 4375
+    },
+    {
+      "path": "csrc/models/minicpm4/minicpm4_for_causal_lm.cpp",
+      "lines": 243,
+      "bytes": 12204
+    },
+    {
+      "path": "csrc/models/minicpm4/minicpm4_for_causal_lm.hpp",
+      "lines": 94,
+      "bytes": 4266
+    },
+    {
+      "path": "csrc/models/minicpm_eagle/minicpm_eagle_for_causal_lm.cpp",
+      "lines": 156,
+      "bytes": 8144
+    },
+    {
+      "path": "csrc/models/minicpm_eagle/minicpm_eagle_for_causal_lm.hpp",
+      "lines": 57,
+      "bytes": 2376
+    },
+    {
+      "path": "csrc/models/minicpmv/minicpmv_media_mapping.hpp",
+      "lines": 98,
+      "bytes": 4251
+    },
+    {
+      "path": "csrc/models/minicpmv/minicpmv_model.cpp",
+      "lines": 260,
+      "bytes": 12757
+    },
+    {
+      "path": "csrc/models/minicpmv/minicpmv_model.hpp",
+      "lines": 53,
+      "bytes": 2044
+    },
+    {
+      "path": "csrc/models/minicpmv/resampler.cpp",
+      "lines": 328,
+      "bytes": 16934
+    },
+    {
+      "path": "csrc/models/minicpmv/resampler.hpp",
+      "lines": 67,
+      "bytes": 2299
+    },
+    {
+      "path": "csrc/models/minicpmv/siglip_vision.cpp",
+      "lines": 449,
+      "bytes": 23581
+    },
+    {
+      "path": "csrc/models/minicpmv/siglip_vision.hpp",
+      "lines": 137,
+      "bytes": 5484
+    },
+    {
+      "path": "csrc/models/mistral/mistral_for_causal_lm.cpp",
+      "lines": 58,
+      "bytes": 2298
+    },
+    {
+      "path": "csrc/models/mistral/mistral_for_causal_lm.hpp",
+      "lines": 24,
+      "bytes": 794
+    },
+    {
+      "path": "csrc/models/model_factory.cpp",
+      "lines": 66,
+      "bytes": 2974
+    },
+    {
+      "path": "csrc/models/model_factory.hpp",
+      "lines": 16,
+      "bytes": 563
+    },
+    {
+      "path": "csrc/models/models_registry.cpp",
+      "lines": 32,
+      "bytes": 901
+    },
+    {
+      "path": "csrc/models/models_registry.hpp",
+      "lines": 161,
+      "bytes": 8008
+    },
+    {
+      "path": "csrc/models/qwen2/qwen2_for_causal_lm.cpp",
+      "lines": 40,
+      "bytes": 1453
+    },
+    {
+      "path": "csrc/models/qwen2/qwen2_for_causal_lm.hpp",
+      "lines": 24,
+      "bytes": 766
+    },
+    {
+      "path": "csrc/models/qwen3/qwen3_attention.cpp",
+      "lines": 270,
+      "bytes": 13927
+    },
+    {
+      "path": "csrc/models/qwen3/qwen3_attention.hpp",
+      "lines": 75,
+      "bytes": 3441
+    },
+    {
+      "path": "csrc/models/qwen3/qwen3_for_causal_lm.cpp",
+      "lines": 27,
+      "bytes": 938
+    },
+    {
+      "path": "csrc/models/qwen3/qwen3_for_causal_lm.hpp",
+      "lines": 23,
+      "bytes": 737
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_attention.cpp",
+      "lines": 228,
+      "bytes": 13354
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_attention.hpp",
+      "lines": 68,
+      "bytes": 3050
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_decoderLayer.cpp",
+      "lines": 73,
+      "bytes": 4272
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_decoderLayer.hpp",
+      "lines": 40,
+      "bytes": 1698
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_for_causal_lm.cpp",
+      "lines": 237,
+      "bytes": 12094
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_for_causal_lm.hpp",
+      "lines": 43,
+      "bytes": 1894
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_fused_qkv_linear.cpp",
+      "lines": 161,
+      "bytes": 7945
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_fused_qkv_linear.hpp",
+      "lines": 52,
+      "bytes": 2095
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_model.cpp",
+      "lines": 165,
+      "bytes": 7325
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_model.hpp",
+      "lines": 83,
+      "bytes": 3449
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_vision.cpp",
+      "lines": 490,
+      "bytes": 26605
+    },
+    {
+      "path": "csrc/models/qwen3_5/qwen3_5_vision.hpp",
+      "lines": 136,
+      "bytes": 5548
+    },
+    {
+      "path": "csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.cpp",
+      "lines": 85,
+      "bytes": 4506
+    },
+    {
+      "path": "csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp",
+      "lines": 43,
+      "bytes": 1621
+    },
+    {
+      "path": "csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp",
+      "lines": 34,
+      "bytes": 1128
+    },
+    {
+      "path": "csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.hpp",
+      "lines": 47,
+      "bytes": 1963
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_experts.cpp",
+      "lines": 83,
+      "bytes": 3761
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_experts.hpp",
+      "lines": 36,
+      "bytes": 934
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_for_causal_lm.cpp",
+      "lines": 65,
+      "bytes": 3310
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_for_causal_lm.hpp",
+      "lines": 25,
+      "bytes": 1207
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_sparse_moe_block.cpp",
+      "lines": 67,
+      "bytes": 3081
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_sparse_moe_block.hpp",
+      "lines": 28,
+      "bytes": 986
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_topk_router.cpp",
+      "lines": 93,
+      "bytes": 4471
+    },
+    {
+      "path": "csrc/models/qwen3_moe/qwen3_moe_topk_router.hpp",
+      "lines": 30,
+      "bytes": 1096
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_allocate_kv_cache_tensors.cpp",
+      "lines": 175,
+      "bytes": 8119
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_allocate_kv_cache_tensors.hpp",
+      "lines": 30,
+      "bytes": 984
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_attention.cpp",
+      "lines": 197,
+      "bytes": 10666
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_attention.hpp",
+      "lines": 67,
+      "bytes": 2958
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_decoderLayer.cpp",
+      "lines": 82,
+      "bytes": 4407
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_decoderLayer.hpp",
+      "lines": 41,
+      "bytes": 1750
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_for_causal_lm.cpp",
+      "lines": 185,
+      "bytes": 8815
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_for_causal_lm.hpp",
+      "lines": 33,
+      "bytes": 1345
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp",
+      "lines": 449,
+      "bytes": 25044
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_gated_deltanet.hpp",
+      "lines": 88,
+      "bytes": 3234
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_sparse_moe_block.cpp",
+      "lines": 144,
+      "bytes": 7381
+    },
+    {
+      "path": "csrc/models/qwen3_next/qwen3_next_sparse_moe_block.hpp",
+      "lines": 61,
+      "bytes": 2527
+    },
+    {
+      "path": "csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp",
+      "lines": 148,
+      "bytes": 7006
+    },
+    {
+      "path": "csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp",
+      "lines": 50,
+      "bytes": 2140
+    },
+    {
+      "path": "csrc/models/videonsa/nsa_serial_lane.hpp",
+      "lines": 170,
+      "bytes": 6923
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_attention.cpp",
+      "lines": 647,
+      "bytes": 38614
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_attention.hpp",
+      "lines": 49,
+      "bytes": 2135
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_for_conditional_generation.cpp",
+      "lines": 283,
+      "bytes": 13959
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_for_conditional_generation.hpp",
+      "lines": 43,
+      "bytes": 2120
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_vision.cpp",
+      "lines": 433,
+      "bytes": 24027
+    },
+    {
+      "path": "csrc/models/videonsa/videonsa_vision.hpp",
+      "lines": 131,
+      "bytes": 5194
+    },
+    {
+      "path": "csrc/models/zero21/zero21_for_causal_lm.cpp",
+      "lines": 20,
+      "bytes": 629
+    },
+    {
+      "path": "csrc/models/zero21/zero21_for_causal_lm.hpp",
+      "lines": 18,
+      "bytes": 588
+    },
+    {
+      "path": "csrc/parallel/topology.hpp",
+      "lines": 66,
+      "bytes": 2567
+    },
+    {
+      "path": "csrc/pybind11/bindings.cc",
+      "lines": 76,
+      "bytes": 4127
+    },
+    {
+      "path": "csrc/pybind11/cache/cache.hpp",
+      "lines": 55,
+      "bytes": 2088
+    },
+    {
+      "path": "csrc/pybind11/engine/engine.hpp",
+      "lines": 342,
+      "bytes": 19158
+    },
+    {
+      "path": "csrc/pybind11/runtime/bindings.cc",
+      "lines": 23,
+      "bytes": 459
+    },
+    {
+      "path": "csrc/pybind11/runtime/context.hpp",
+      "lines": 34,
+      "bytes": 1061
+    },
+    {
+      "path": "csrc/pybind11/runtime/device.hpp",
+      "lines": 32,
+      "bytes": 988
+    },
+    {
+      "path": "csrc/pybind11/runtime/dtype.hpp",
+      "lines": 27,
+      "bytes": 781
+    },
+    {
+      "path": "csrc/pybind11/runtime/from_list.cc",
+      "lines": 351,
+      "bytes": 11461
+    },
+    {
+      "path": "csrc/pybind11/runtime/ops/add.hpp",
+      "lines": 30,
+      "bytes": 1194
+    },
+    {
+      "path": "csrc/pybind11/runtime/ops/cat.hpp",
+      "lines": 43,
+      "bytes": 1941
+    },
+    {
+      "path": "csrc/pybind11/runtime/tensor.hpp",
+      "lines": 125,
+      "bytes": 5652
+    },
+    {
+      "path": "csrc/runtime/api.hpp",
+      "lines": 3,
+      "bytes": 44
+    },
+    {
+      "path": "csrc/runtime/context.hpp",
+      "lines": 21,
+      "bytes": 482
+    },
+    {
+      "path": "csrc/runtime/context_impl.cc",
+      "lines": 182,
+      "bytes": 5909
+    },
+    {
+      "path": "csrc/runtime/context_impl.hpp",
+      "lines": 41,
+      "bytes": 1414
+    },
+    {
+      "path": "csrc/runtime/custom_types.cc",
+      "lines": 18,
+      "bytes": 415
+    },
+    {
+      "path": "csrc/runtime/custom_types.h",
+      "lines": 67,
+      "bytes": 2344
+    },
+    {
+      "path": "csrc/runtime/device.cc",
+      "lines": 1,
+      "bytes": 30
+    },
+    {
+      "path": "csrc/runtime/device.hpp",
+      "lines": 9,
+      "bytes": 138
+    },
+    {
+      "path": "csrc/runtime/dtype.cc",
+      "lines": 13,
+      "bytes": 300
+    },
+    {
+      "path": "csrc/runtime/dtype.hpp",
+      "lines": 15,
+      "bytes": 268
+    },
+    {
+      "path": "csrc/runtime/io.cc",
+      "lines": 605,
+      "bytes": 18916
+    },
+    {
+      "path": "csrc/runtime/memory.cc",
+      "lines": 43,
+      "bytes": 927
+    },
+    {
+      "path": "csrc/runtime/memory.hpp",
+      "lines": 43,
+      "bytes": 1008
+    },
+    {
+      "path": "csrc/runtime/owner_drain_fail_stop.hpp",
+      "lines": 11,
+      "bytes": 430
+    },
+    {
+      "path": "csrc/runtime/runtime.cc",
+      "lines": 500,
+      "bytes": 18672
+    },
+    {
+      "path": "csrc/runtime/runtime.hpp",
+      "lines": 77,
+      "bytes": 3129
+    },
+    {
+      "path": "csrc/runtime/tensor/copy.cc",
+      "lines": 363,
+      "bytes": 16106
+    },
+    {
+      "path": "csrc/runtime/tensor/tensor.cc",
+      "lines": 336,
+      "bytes": 12077
+    },
+    {
+      "path": "csrc/runtime/tensor/view.cc",
+      "lines": 253,
+      "bytes": 8914
+    },
+    {
+      "path": "csrc/runtime/tensor.hpp",
+      "lines": 328,
+      "bytes": 10726
+    },
+    {
+      "path": "csrc/runtime/utils.hpp",
+      "lines": 66,
+      "bytes": 4288
+    },
+    {
+      "path": "csrc/utils.hpp",
+      "lines": 134,
+      "bytes": 5224
+    },
+    {
+      "path": "csrc/weights/weights.cpp",
+      "lines": 216,
+      "bytes": 8541
+    },
+    {
+      "path": "csrc/weights/weights.hpp",
+      "lines": 123,
+      "bytes": 5054
+    }
+  ]
+}
