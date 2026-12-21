@@ -102,13 +102,17 @@ def main():
     if REPO_DIR.exists():
         shutil.rmtree(REPO_DIR)
     run(f"git clone --no-checkout https://github.com/InfiniTensor/InfiniLM.git {{REPO_DIR}} && git -C {{REPO_DIR}} checkout {{pinned_sha}}")
-    # Restore prebuilt _lib directly so pure-Python patches need 0s compile time
+    # Restore prebuilt _lib and _infinilm*.so directly so pure-Python patches need 0s compile time
     py_lib_src = extract_dir / "infinilm_py_lib"
     py_lib_dst = REPO_DIR / "python/infinilm/_lib"
     if py_lib_src.exists():
         if py_lib_dst.exists():
             shutil.rmtree(py_lib_dst)
         shutil.copytree(py_lib_src, py_lib_dst)
+    ext_dir = extract_dir / "infinilm_ext"
+    if ext_dir.exists():
+        for ext_so in ext_dir.glob("_infinilm*.so"):
+            shutil.copy2(ext_so, REPO_DIR / "python" / ext_so.name)
 
     env = os.environ.copy()
     env["INFINI_ROOT"] = str(INFINI_ROOT)
@@ -119,7 +123,7 @@ def main():
     env["LD_LIBRARY_PATH"] = f"{{INFINI_ROOT}}/lib:{{INFINI_ROOT}}/lib64:{{py_lib_dst}}:" + env.get("LD_LIBRARY_PATH", "")
     env["CUDA_VISIBLE_DEVICES"] = "0"
 
-    run("pip install -q psutil", env=env)
+    run("pip install -q psutil janus xxhash", env=env)
     # Install xmake only if candidate touches csrc/
     proposal = json.loads((HARNESS_DIR / "proposal.json").read_text())
     all_touched = [p["file"] for p in proposal["spec"]["patches"]] + [p["file"] for p in accepted_patches]

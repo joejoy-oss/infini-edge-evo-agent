@@ -178,7 +178,7 @@ def prepare_cuda_driver_stub():
 def install_tools():
     if not (shutil.which("xmake") or Path("/root/.local/bin/xmake").exists()):
         run("curl -fsSL https://xmake.io/shget.text | bash", step_name="install_xmake")
-    run("pip install -q psutil", step_name="install_psutil")
+    run("pip install -q psutil janus xxhash", step_name="install_py_deps")
 
 
 def get_base_env(cxx11_abi: int, stub_dir: str):
@@ -293,14 +293,14 @@ def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
 def build_infinilm(env):
     abi = env["INFINILM_CXX11_ABI"]
     run(
-        f"xmake f -y -m release --cxx11-abi={abi} --capability-profile=release "
+        f"xmake f -y -m release --cxx11-abi={abi} "
         f"&& pip install -e . --no-build-isolation",
         cwd=REPO_DIR,
         env=env,
         step_name="build_infinilm",
     )
     run(
-        "python3 -c 'import infinilm; print(\"infinilm:\", infinilm.__file__)'",
+        "python3 -c 'import infinilm, _infinilm; print(\"infinilm:\", infinilm.__file__, \"_infinilm:\", _infinilm.__file__)'",
         cwd=REPO_DIR,
         env=env,
         step_name="verify_infinilm_import",
@@ -538,11 +538,17 @@ def eval_config(cfg_name, enable_graph=False, enable_paged_attn=False, repeats=8
 
 out = {}
 out["static_eager"] = eval_config("static_eager", enable_graph=False, enable_paged_attn=False, do_profiler=True)
-out["static_graph"] = eval_config("static_graph", enable_graph=True, enable_paged_attn=False, do_profiler=True)
+try:
+    out["static_graph"] = eval_config("static_graph", enable_graph=True, enable_paged_attn=False, do_profiler=True)
+except Exception as e:
+    out["static_graph"] = {"error": repr(e)}
 with open(OUT_JSON, "w") as f:
     json.dump(out, f, indent=2, ensure_ascii=False)
 print("SAVED BASELINE PERF TO", OUT_JSON, flush=True)
 for k, v in out.items():
+    if "error" in v:
+        print(f"\n[{k}] ERROR: {v['error']}", flush=True)
+        continue
     print(f"\n[{k}] mem={v['memory']} broken_ctrl={v['standing_broken_control']}", flush=True)
     for cn, cv in v["cases"].items():
         print(f"  {cn}: TTFT={cv['ttft_median_ms']}ms TPOT={cv['tpot_median_ms']}ms/tok ({cv['decode_tok_per_s']} tok/s) E2E={cv['e2e_median_ms']}ms", flush=True)
@@ -593,6 +599,8 @@ def bundle_reproducible_cache(env):
     with tarfile.open(bundle_path, "w:gz") as tar:
         tar.add(INFINI_ROOT, arcname="infini_root")
         tar.add(REPO_DIR / "python/infinilm/_lib", arcname="infinilm_py_lib")
+        for ext_so in sorted((REPO_DIR / "python").glob("_infinilm*.so")):
+            tar.add(ext_so, arcname=f"infinilm_ext/{ext_so.name}")
         tar.add("/tmp/pip_freeze.txt", arcname="pip_freeze.txt")
         tar.add(meta_file, arcname="cache_manifest.json")
     report["cache_bundle"] = {

@@ -56,7 +56,11 @@ def main():
     build_log = ""
     if needs_cpp_build:
         abi = os.environ.get("INFINILM_CXX11_ABI", "1")
-        cmd = f"xmake f -y -m release --cxx11-abi={abi} --capability-profile=release && xmake build && xmake install"
+        cmd = (
+            f"xmake f -y -m release --cxx11-abi={abi} "
+            f"&& xmake build infinilm_runtime _infinilm "
+            f"&& xmake install infinilm_runtime _infinilm"
+        )
         bp = subprocess.run(cmd, shell=True, cwd=repo_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         build_log = (bp.stdout or "")[-4000:]
         if bp.returncode != 0:
