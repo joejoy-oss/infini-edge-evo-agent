@@ -263,6 +263,31 @@ def patch_operator_header_for_sm75():
             raise RuntimeError("Could not locate OperatorFactory forward declaration in operator.h")
         txt = re.sub(pat, replacement, txt, count=1)
     op_h.write_text(txt, encoding="utf-8")
+
+    # Ensure optional SM80+ Marlin/Flash base headers are exposed in infini/ops.h
+    ops_h = INFINI_ROOT / "include/infini/ops.h"
+    ops_txt = ops_h.read_text(encoding="utf-8")
+    src_base = REPO_DIR / "third_party/InfiniCore/submodules/InfiniOps/src/base"
+    dst_base = INFINI_ROOT / "include/base"
+    extra_headers = [
+        "w4_marlin_common.h",
+        "w4_marlin_repack.h",
+        "w4_marlin_parameters.h",
+        "w4_marlin_gemm.h",
+        "flash_attn_with_kvcache.h",
+        "flash_attn_varlen_func.h",
+    ]
+    appends = []
+    for hname in extra_headers:
+        if not (dst_base / hname).exists() and (src_base / hname).exists():
+            shutil.copy2(src_base / hname, dst_base / hname)
+        inc_line = f'#include "base/{hname}"'
+        if (dst_base / hname).exists() and hname not in ops_txt:
+            appends.append(inc_line)
+    if appends:
+        ops_h.write_text(ops_txt.rstrip() + "\n" + "\n".join(appends) + "\n", encoding="utf-8")
+        print("Appended optional SM80+ base headers to infini/ops.h:", appends, flush=True)
+
     report["env"]["t4_sm75_unbuilt_op_fallback"] = True
     print("Patched /tmp/infini_root/include/operator.h with throwing SM75 fallback for unbuilt SM80+ ops.", flush=True)
 
