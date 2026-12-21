@@ -285,11 +285,51 @@ def patch_operator_header_for_sm75():
         if (dst_base / hname).exists() and hname not in ops_txt:
             appends.append(inc_line)
     if appends:
-        ops_h.write_text(ops_txt.rstrip() + "\n" + "\n".join(appends) + "\n", encoding="utf-8")
+        ops_txt = ops_txt.rstrip() + "\n" + "\n".join(appends) + "\n"
         print("Appended optional SM80+ base headers to infini/ops.h:", appends, flush=True)
 
+    # Detect operators declared in include/base/*.h whose DefaultConfig is NOT defined in libinfiniops.so
+    import re
+    lib_ops = INFINI_ROOT / "lib/libinfiniops.so"
+    if not lib_ops.exists():
+        lib_ops = INFINI_ROOT / "lib64/libinfiniops.so"
+    nm_out = subprocess.check_output(f"nm -D --defined-only {lib_ops} | c++filt", shell=True, text=True)
+    defined_default_cfg = set(re.findall(r"Operator<infini::ops::(\w+),[^>]*>::DefaultConfig\(", nm_out))
+    print(f"libinfiniops.so defines DefaultConfig for {len(defined_default_cfg)} operators.", flush=True)
+
+    all_declared_ops = []
+    for hp in sorted(dst_base.glob("*.h")):
+        htxt = hp.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"class\s+(\w+)\s*:\s*public\s+Operator<\1>", htxt):
+            op_name = m.group(1)
+            if op_name not in all_declared_ops:
+                all_declared_ops.append(op_name)
+
+    missing_ops = [op for op in all_declared_ops if op not in defined_default_cfg]
+    print(f"Unbuilt optional ops receiving throwing DefaultConfig fallback ({len(missing_ops)}): {missing_ops}", flush=True)
+    if missing_ops:
+        stub_lines = ["\nnamespace infini::ops {"]
+        for op in missing_ops:
+            if f'base/' not in ops_txt:
+                pass
+            stub_lines.append(
+                f"template <> inline Config Operator<{op}, Device::Type::kCount, 0>::DefaultConfig(Device::Type) {{\n"
+                f"  throw std::runtime_error(\"InfiniOps operator {op} not built for Tesla T4 SM 7.5 proxy target\");\n"
+                f"}}"
+            )
+        stub_lines.append("}  // namespace infini::ops\n")
+        ops_txt = ops_txt.rstrip() + "\n" + "\n".join(stub_lines)
+        # Ensure base headers for all missing_ops are included before their specializations
+        for hp in sorted(dst_base.glob("*.h")):
+            htxt = hp.read_text(encoding="utf-8", errors="ignore")
+            for op in missing_ops:
+                if f"class {op} : public Operator<{op}>" in htxt and hp.name not in ops_txt:
+                    ops_txt = f'#include "base/{hp.name}"\n' + ops_txt
+    ops_h.write_text(ops_txt, encoding="utf-8")
+
     report["env"]["t4_sm75_unbuilt_op_fallback"] = True
-    print("Patched /tmp/infini_root/include/operator.h with throwing SM75 fallback for unbuilt SM80+ ops.", flush=True)
+    report["env"]["t4_sm75_missing_ops_stubbed"] = missing_ops
+    print("Patched /tmp/infini_root/include/operator.h and infini/ops.h cleanly.", flush=True)
 
 
 def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
