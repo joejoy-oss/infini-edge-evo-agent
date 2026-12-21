@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTRACT_PATH, REPO_ROOT, load_contract
 
-BASELINE_KERNEL_SLUG = "x1ngyu/infinilm-t4-build-and-baseline-profile"
+PREBUILT_DATASET_SLUG = "x1ngyu/infinilm-t4-prebuilt-cache"
 EVAL_KERNEL_SLUG = "x1ngyu/infinilm-t4-candidate-eval"
 EVAL_KERNEL_TITLE = "InfiniLM T4 Candidate Eval"
 
@@ -52,7 +52,7 @@ import base64, json, os, shutil, subprocess, sys, tarfile, time
 from pathlib import Path
 
 WORK = Path("/kaggle/working")
-CACHE_INPUT = Path("/kaggle/input/infinilm-t4-build-and-baseline-profile")
+CACHE_INPUT = Path("/kaggle/input/infinilm-t4-prebuilt-cache")
 INFINI_ROOT = Path("/tmp/infini_root")
 REPO_DIR = Path("/tmp/InfiniLM")
 MODEL_DIR = Path("/tmp/models/Qwen2.5-0.5B-Instruct")
@@ -84,32 +84,36 @@ def main():
     import torch
     abi = int(getattr(torch._C, "_GLIBCXX_USE_CXX11_ABI", 1))
 
-    # 1. Extract cached INFINI_ROOT and prebuilt _lib
-    cache_tar = CACHE_INPUT / "infinilm_t4_cache.tar.gz"
-    if not cache_tar.exists():
-        raise FileNotFoundError(f"Missing baseline cache tarball: {{cache_tar}}")
+    # 1. Extract cached INFINI_ROOT and prebuilt _lib / _infinilm*.so (supports unpacked or tar.gz Dataset)
     extract_dir = Path("/tmp/cache_extract")
     if extract_dir.exists():
         shutil.rmtree(extract_dir)
-    extract_dir.mkdir(parents=True)
-    with tarfile.open(cache_tar, "r:gz") as tar:
-        tar.extractall(extract_dir)
+    cache_tar = CACHE_INPUT / "infinilm_t4_cache.tar.gz"
+    if cache_tar.exists():
+        extract_dir.mkdir(parents=True)
+        with tarfile.open(cache_tar, "r:gz") as tar:
+            tar.extractall(extract_dir)
+        src_root = extract_dir
+    elif (CACHE_INPUT / "infini_root").exists():
+        src_root = CACHE_INPUT
+    else:
+        raise FileNotFoundError(f"Missing baseline cache in {{CACHE_INPUT}}: {{list(CACHE_INPUT.iterdir()) if CACHE_INPUT.exists() else 'dir missing'}}")
     if INFINI_ROOT.exists():
         shutil.rmtree(INFINI_ROOT)
-    shutil.move(str(extract_dir / "infini_root"), str(INFINI_ROOT))
+    shutil.copytree(src_root / "infini_root", INFINI_ROOT)
 
     # 2. Clone pinned InfiniLM (shallow checkout of exact commit; InfiniCore already compiled!)
     if REPO_DIR.exists():
         shutil.rmtree(REPO_DIR)
     run(f"git clone --no-checkout https://github.com/InfiniTensor/InfiniLM.git {{REPO_DIR}} && git -C {{REPO_DIR}} checkout {{pinned_sha}}")
     # Restore prebuilt _lib and _infinilm*.so directly so pure-Python patches need 0s compile time
-    py_lib_src = extract_dir / "infinilm_py_lib"
+    py_lib_src = src_root / "infinilm_py_lib"
     py_lib_dst = REPO_DIR / "python/infinilm/_lib"
     if py_lib_src.exists():
         if py_lib_dst.exists():
             shutil.rmtree(py_lib_dst)
         shutil.copytree(py_lib_src, py_lib_dst)
-    ext_dir = extract_dir / "infinilm_ext"
+    ext_dir = src_root / "infinilm_ext"
     if ext_dir.exists():
         for ext_so in ext_dir.glob("_infinilm*.so"):
             shutil.copy2(ext_so, REPO_DIR / "python" / ext_so.name)
@@ -220,9 +224,9 @@ if __name__ == "__main__":
         "enable_gpu": "true",
         "enable_tpu": "false",
         "enable_internet": "true",
-        "dataset_sources": [],
+        "dataset_sources": [PREBUILT_DATASET_SLUG],
         "competition_sources": [],
-        "kernel_sources": [BASELINE_KERNEL_SLUG],
+        "kernel_sources": [],
         "model_sources": [],
     }
     (out_dir / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
