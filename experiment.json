@@ -1,0 +1,87 @@
+{
+  "contract_version": "v2.0-mvp",
+  "proxy_only": true,
+  "proxy_notice": "Kaggle Tesla T4 (SM 7.5) + Qwen2.5-0.5B-Instruct is a development proxy only; final Track 2 scores must be earned on the organizer-designated model and edge platform.",
+  "pinned_repo": {
+    "url": "https://github.com/InfiniTensor/InfiniLM.git",
+    "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+    "submodules": {
+      "third_party/InfiniCore": "ad96d79e263618b96e4f95ddc86ddcbb8aa9bf4f",
+      "third_party/InfiniCore/submodules/InfiniRT": "9efe3996ead72121413e17ea9edc0832a6316e64",
+      "third_party/InfiniCore/submodules/InfiniOps": "6d7d280180d10533698ec0bc5e98d907eb08b1f7",
+      "third_party/InfiniCore/submodules/InfiniCCL": "41d3cd01eecad1a4cd43f411630283d274e4759d"
+    }
+  },
+  "target": {
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "device": "nvidia",
+    "gpu_expected": "Tesla T4",
+    "cuda_arch": "75",
+    "dtype": "float16",
+    "batch_size": 1,
+    "seed": 42
+  },
+  "workload": {
+    "warmup_runs": 2,
+    "timed_repeats": 8,
+    "independent_rerun_repeats": 5,
+    "cases": [
+      {
+        "name": "short_32_32",
+        "input_len": 32,
+        "output_len": 32,
+        "prompt": "Explain why memory bandwidth limits autoregressive LLM decoding on edge devices."
+      },
+      {
+        "name": "med_128_32",
+        "input_len": 128,
+        "output_len": 32,
+        "prompt": "Summarize key optimization levers for edge LLM inference engines including KV cache layout, operator fusion, memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps."
+      },
+      {
+        "name": "long_512_32",
+        "input_len": 512,
+        "output_len": 32,
+        "prompt": "Analyze the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge hardware with limited LPDDR bandwidth."
+      }
+    ],
+    "boundary_case": {
+      "name": "boundary_17_11",
+      "input_len": 17,
+      "output_len": 11,
+      "prompt": "List three prime numbers greater than 100."
+    }
+  },
+  "correctness_gate": {
+    "require_exact_greedy_token_match_ratio": 0.98,
+    "require_boundary_exact_match": true,
+    "require_standing_broken_control_caught": true,
+    "forbid_dtype_downgrade": true,
+    "forbid_test_file_edits": true
+  },
+  "win_bar": {
+    "tpot_improve_pct_min": 3.0,
+    "ttft_improve_pct_min": 5.0,
+    "vram_improve_pct_min": 10.0,
+    "max_non_target_regression_pct": 2.0,
+    "max_vram_increase_pct": 5.0,
+    "max_rss_increase_pct": 5.0
+  },
+  "agent": {
+    "mode": "controller_decoupled_codex",
+    "model": "gpt-6.2-sol",
+    "max_rounds": 5,
+    "max_kaggle_build_retries": 3,
+    "allowed_edit_prefixes": [
+      "python/infinilm/",
+      "csrc/"
+    ],
+    "forbidden_edit_patterns": [
+      "test/",
+      "examples/",
+      "scripts/",
+      "experiment.json",
+      "mvp/"
+    ]
+  }
+}
