@@ -25,7 +25,7 @@ from pathlib import Path
 
 WORK = Path("/kaggle/working") if Path("/kaggle/working").exists() else Path("/tmp/infinilm_work")
 WORK.mkdir(parents=True, exist_ok=True)
-INFINI_ROOT = WORK / "infini_root"
+INFINI_ROOT = Path("/tmp/infini_root")
 REPO_DIR = Path("/tmp/InfiniLM")
 MODEL_DIR = Path("/tmp/models/Qwen2.5-0.5B-Instruct")
 REPORT_PATH = WORK / "baseline_report.json"
@@ -137,18 +137,43 @@ def clone_repo(env):
     )
 
 
+def find_cuda_driver_lib():
+    candidates = [
+        "/usr/local/cuda/lib64/stubs/libcuda.so",
+        "/usr/local/cuda/targets/x86_64-linux/lib/stubs/libcuda.so",
+        "/usr/lib/x86_64-linux-gnu/libcuda.so",
+        "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
+        "/usr/lib64/libcuda.so",
+        "/usr/lib64/libcuda.so.1",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return ""
+
+
 def build_infinicore(env, cuda_arch="75"):
     core_dir = REPO_DIR / "third_party/InfiniCore"
     INFINI_ROOT.mkdir(parents=True, exist_ok=True)
     abi_flag = f"-D_GLIBCXX_USE_CXX11_ABI={env['INFINILM_CXX11_ABI']}"
+    cuda_driver_lib = find_cuda_driver_lib()
+    cuda_driver_flags = ""
+    if cuda_driver_lib:
+        stub_dir = str(Path(cuda_driver_lib).parent)
+        cuda_driver_flags = (
+            f"-DCUDAToolkit_ROOT={env['CUDA_HOME']} "
+            f"-DCUDA_cuda_driver_LIBRARY={cuda_driver_lib} "
+            f"-DCMAKE_LIBRARY_PATH={stub_dir} "
+        )
+    print(f"Detected CUDA driver lib: {cuda_driver_lib}", flush=True)
 
     # Inspect InfiniCore README and submodule CMakeLists quickly for diagnostics
     run(
-        "ls -la submodules/ && head -n 45 submodules/InfiniRT/CMakeLists.txt && head -n 45 submodules/InfiniOps/CMakeLists.txt",
+        "ls -la submodules/ && ls -la /usr/local/cuda/lib64/stubs/ /usr/lib/x86_64-linux-gnu/libcuda* 2>&1 || true",
         cwd=core_dir,
         env=env,
         check=False,
-        step_name="inspect_infinicore_cmake",
+        step_name="inspect_cuda_driver",
     )
 
     # 1. InfiniRT
@@ -158,6 +183,7 @@ def build_infinicore(env, cuda_arch="75"):
         f"-DCMAKE_BUILD_TYPE=Release "
         f"-DWITH_CPU=ON -DWITH_NVIDIA=ON "
         f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch} "
+        f"{cuda_driver_flags}"
         f"-DCMAKE_CXX_FLAGS='{abi_flag}' "
         f"&& cmake --build build/InfiniRT -j$(nproc) "
         f"&& cmake --install build/InfiniRT",
@@ -166,7 +192,7 @@ def build_infinicore(env, cuda_arch="75"):
         step_name="build_infinirt",
     )
 
-    # 2. InfiniOps (try CMake direct install first, fallback to pip install)
+    # 2. InfiniOps (CMake direct install, fallback to pip install with scikit-build-core)
     ops_cmakelists = core_dir / "submodules/InfiniOps/CMakeLists.txt"
     if ops_cmakelists.exists():
         res = run(
@@ -176,6 +202,7 @@ def build_infinicore(env, cuda_arch="75"):
             f"-DCMAKE_BUILD_TYPE=Release "
             f"-DWITH_CPU=ON -DWITH_NVIDIA=ON "
             f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch} "
+            f"{cuda_driver_flags}"
             f"-DCMAKE_CXX_FLAGS='{abi_flag}' "
             f"&& cmake --build build/InfiniOps -j$(nproc) "
             f"&& cmake --install build/InfiniOps",
@@ -185,13 +212,15 @@ def build_infinicore(env, cuda_arch="75"):
             step_name="build_infiniops_cmake",
         )
         if res.returncode != 0:
+            run("pip install -q scikit-build-core", cwd=core_dir, env=env, check=False, step_name="install_skbuild")
             run(
                 f"pip install --no-build-isolation ./submodules/InfiniOps "
                 f"-C cmake.define.INFINI_RT_ROOT={INFINI_ROOT} "
                 f"-C cmake.define.CMAKE_INSTALL_PREFIX={INFINI_ROOT} "
                 f"-C cmake.define.WITH_CPU=ON "
                 f"-C cmake.define.WITH_NVIDIA=ON "
-                f"-C cmake.define.CMAKE_CUDA_ARCHITECTURES={cuda_arch}",
+                f"-C cmake.define.CMAKE_CUDA_ARCHITECTURES={cuda_arch} "
+                + (f"-C cmake.define.CUDA_cuda_driver_LIBRARY={cuda_driver_lib} " if cuda_driver_lib else ""),
                 cwd=core_dir,
                 env=env,
                 step_name="build_infiniops_pip",
@@ -207,6 +236,7 @@ def build_infinicore(env, cuda_arch="75"):
             f"-DCMAKE_BUILD_TYPE=Release "
             f"-DWITH_CPU=ON -DWITH_NVIDIA=ON -DWITH_NCCL=ON "
             f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch} "
+            f"{cuda_driver_flags}"
             f"-DCMAKE_CXX_FLAGS='{abi_flag}' "
             f"&& cmake --build build -j$(nproc) "
             f"&& cmake --install build",
