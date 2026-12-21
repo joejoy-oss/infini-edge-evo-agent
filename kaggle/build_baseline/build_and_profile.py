@@ -527,7 +527,7 @@ def eval_config(cfg_name, enable_graph=False, enable_paged_attn=False, repeats=8
     t_load0 = time.perf_counter()
     llm = LLM(
         model_path=MODEL_PATH,
-        device="nvidia",
+        device="cuda",
         dtype="float16",
         tensor_parallel_size=1,
         cache_type="paged" if enable_paged_attn else "static",
@@ -749,9 +749,11 @@ def main():
     build_infinicore(env, cuda_arch=cap, cuda_driver_lib=cuda_driver_lib, stub_dir=stub_dir)
     build_infinilm(env)
     download_model(env)
-    run_baseline_profile_and_oracle(env)
     dump_editable_code_manifest()
     bundle_reproducible_cache(env)
+    run_baseline_profile_and_oracle(env)
+    report["status"] = "COMPLETE"
+    flush_report()
     print("\nALL DONE cleanly (strict mode)! Report:", REPORT_PATH, flush=True)
 
 

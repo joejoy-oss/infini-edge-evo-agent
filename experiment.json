@@ -14,7 +14,7 @@
   },
   "target": {
     "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
-    "device": "nvidia",
+    "device": "cuda",
     "gpu_expected": "Tesla T4",
     "cuda_arch": "75",
     "dtype": "float16",
