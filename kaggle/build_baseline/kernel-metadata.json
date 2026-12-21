@@ -1,0 +1,15 @@
+{
+  "id": "x1ngyu/infinilm-t4-build-and-baseline-profile",
+  "title": "InfiniLM T4 Build and Baseline Profile",
+  "code_file": "build_and_profile.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
