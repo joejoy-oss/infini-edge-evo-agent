@@ -297,34 +297,38 @@ def patch_operator_header_for_sm75():
     defined_default_cfg = set(re.findall(r"Operator<infini::ops::(\w+),[^>]*>::DefaultConfig\(", nm_out))
     print(f"libinfiniops.so defines DefaultConfig for {len(defined_default_cfg)} operators.", flush=True)
 
-    all_declared_ops = []
+    op_to_header = {}
     for hp in sorted(dst_base.glob("*.h")):
         htxt = hp.read_text(encoding="utf-8", errors="ignore")
         for m in re.finditer(r"class\s+(\w+)\s*:\s*public\s+Operator<\1>", htxt):
-            op_name = m.group(1)
-            if op_name not in all_declared_ops:
-                all_declared_ops.append(op_name)
+            op_to_header[m.group(1)] = hp.name
 
-    missing_ops = [op for op in all_declared_ops if op not in defined_default_cfg]
-    print(f"Unbuilt optional ops receiving throwing DefaultConfig fallback ({len(missing_ops)}): {missing_ops}", flush=True)
+    # Only stub unbuilt operators that are actually referenced in InfiniLM/csrc/
+    used_ops = set()
+    for p in (REPO_DIR / "csrc").rglob("*"):
+        if p.is_file() and p.suffix in (".h", ".hpp", ".c", ".cc", ".cpp"):
+            ct = p.read_text(encoding="utf-8", errors="ignore")
+            for m in re.finditer(r"infini::ops::(\w+)", ct):
+                if m.group(1) in op_to_header:
+                    used_ops.add(m.group(1))
+
+    missing_ops = sorted(used_ops - defined_default_cfg)
+    print(f"InfiniLM uses {len(used_ops)} InfiniOps keys; unbuilt optional ops ({len(missing_ops)}): {missing_ops}", flush=True)
     if missing_ops:
+        inc_lines = []
         stub_lines = ["\nnamespace infini::ops {"]
         for op in missing_ops:
-            if f'base/' not in ops_txt:
-                pass
+            hname = op_to_header[op]
+            if hname not in ops_txt and f'base/{hname}' not in "\n".join(inc_lines):
+                inc_lines.append(f'#include "base/{hname}"')
             stub_lines.append(
                 f"template <> inline Config Operator<{op}, Device::Type::kCount, 0>::DefaultConfig(Device::Type) {{\n"
                 f"  throw std::runtime_error(\"InfiniOps operator {op} not built for Tesla T4 SM 7.5 proxy target\");\n"
                 f"}}"
             )
         stub_lines.append("}  // namespace infini::ops\n")
-        ops_txt = ops_txt.rstrip() + "\n" + "\n".join(stub_lines)
-        # Ensure base headers for all missing_ops are included before their specializations
-        for hp in sorted(dst_base.glob("*.h")):
-            htxt = hp.read_text(encoding="utf-8", errors="ignore")
-            for op in missing_ops:
-                if f"class {op} : public Operator<{op}>" in htxt and hp.name not in ops_txt:
-                    ops_txt = f'#include "base/{hp.name}"\n' + ops_txt
+        prefix = ("\n".join(inc_lines) + "\n") if inc_lines else ""
+        ops_txt = ops_txt.rstrip() + "\n" + prefix + "\n".join(stub_lines)
     ops_h.write_text(ops_txt, encoding="utf-8")
 
     report["env"]["t4_sm75_unbuilt_op_fallback"] = True
