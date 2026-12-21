@@ -84,20 +84,31 @@ def main():
     import torch
     abi = int(getattr(torch._C, "_GLIBCXX_USE_CXX11_ABI", 1))
 
-    # 1. Extract cached INFINI_ROOT and prebuilt _lib / _infinilm*.so (supports unpacked or tar.gz Dataset)
+    # 1. Locate prebuilt cache under /kaggle/input (handles both legacy /kaggle/input/<slug> and new /kaggle/input/datasets/<owner>/<slug>)
     extract_dir = Path("/tmp/cache_extract")
     if extract_dir.exists():
         shutil.rmtree(extract_dir)
-    cache_tar = CACHE_INPUT / "infinilm_t4_cache.tar.gz"
-    if cache_tar.exists():
-        extract_dir.mkdir(parents=True)
-        with tarfile.open(cache_tar, "r:gz") as tar:
-            tar.extractall(extract_dir)
-        src_root = extract_dir
-    elif (CACHE_INPUT / "infini_root").exists():
-        src_root = CACHE_INPUT
-    else:
-        raise FileNotFoundError(f"Missing baseline cache in {{CACHE_INPUT}}: {{list(CACHE_INPUT.iterdir()) if CACHE_INPUT.exists() else 'dir missing'}}")
+    src_root = None
+    for cand in [
+        CACHE_INPUT,
+        Path("/kaggle/input/datasets/x1ngyu/infinilm-t4-prebuilt-cache"),
+    ]:
+        if (cand / "infini_root").exists():
+            src_root = cand
+            break
+        if (cand / "infinilm_t4_cache.tar.gz").exists():
+            extract_dir.mkdir(parents=True)
+            with tarfile.open(cand / "infinilm_t4_cache.tar.gz", "r:gz") as tar:
+                tar.extractall(extract_dir)
+            src_root = extract_dir
+            break
+    if src_root is None:
+        hits = list(Path("/kaggle/input").rglob("infini_root")) if Path("/kaggle/input").exists() else []
+        if hits:
+            src_root = hits[0].parent
+    if src_root is None:
+        raise FileNotFoundError(f"Missing baseline cache under /kaggle/input: {{list(Path('/kaggle/input').rglob('*'))[:20]}}")
+    print(f"Using prebuilt cache root: {{src_root}}", flush=True)
     if INFINI_ROOT.exists():
         shutil.rmtree(INFINI_ROOT)
     shutil.copytree(src_root / "infini_root", INFINI_ROOT)
