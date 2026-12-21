@@ -226,6 +226,47 @@ def clone_pinned_repo(env):
     flush_report()
 
 
+def patch_operator_header_for_sm75():
+    """Provide throwing primary-template fallback for SM80+-only unbuilt ops (e.g. FlashAttnWithKvcache)."""
+    op_h = INFINI_ROOT / "include/operator.h"
+    txt = op_h.read_text(encoding="utf-8")
+    target = "namespace infini::ops::detail {\n\n// Generated formal overloads normalize public calls before crossing the ABI.\ntemplate <typename Key>\nstruct OperatorFactory;"
+    replacement = (
+        "#include <stdexcept>\n"
+        "namespace infini::ops {\n"
+        "template <typename Key, Device::Type, std::size_t>\n"
+        "class Operator;\n"
+        "}\n"
+        "namespace infini::ops::detail {\n\n"
+        "// SM 7.5 proxy compatibility fallback for unbuilt SM80+ ops (explicit specializations always win).\n"
+        "template <typename Key>\n"
+        "struct OperatorFactory {\n"
+        "  template <typename... Args>\n"
+        "  static std::unique_ptr<infini::ops::Operator<Key, infini::ops::Device::Type::kCount, 0>> Make(Args&&...) {\n"
+        "    throw std::runtime_error(\"InfiniOps operator not built for Tesla T4 SM 7.5 proxy target\");\n"
+        "  }\n"
+        "  template <typename... Args>\n"
+        "  static bool CanMake(Args&&...) { return false; }\n"
+        "  template <typename... Args>\n"
+        "  static void Call(Args&&...) {\n"
+        "    throw std::runtime_error(\"InfiniOps operator not built for Tesla T4 SM 7.5 proxy target\");\n"
+        "  }\n"
+        "};"
+    )
+    if target in txt:
+        txt = txt.replace(target, replacement, 1)
+    else:
+        # Generic fallback if comment line differs
+        import re
+        pat = r"namespace\s+infini::ops::detail\s*\{[\s\S]*?template\s*<\s*typename\s+Key\s*>\s*struct\s+OperatorFactory\s*;"
+        if not re.search(pat, txt):
+            raise RuntimeError("Could not locate OperatorFactory forward declaration in operator.h")
+        txt = re.sub(pat, replacement, txt, count=1)
+    op_h.write_text(txt, encoding="utf-8")
+    report["env"]["t4_sm75_unbuilt_op_fallback"] = True
+    print("Patched /tmp/infini_root/include/operator.h with throwing SM75 fallback for unbuilt SM80+ ops.", flush=True)
+
+
 def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
     prebuilt = Path("/kaggle/input/infinicore-t4-prebuilt/infinicore_t4_root.tar.gz")
     if prebuilt.exists():
@@ -234,6 +275,7 @@ def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
             shutil.rmtree(INFINI_ROOT)
         with tarfile.open(prebuilt, "r:gz") as tar:
             tar.extractall("/tmp")
+        patch_operator_header_for_sm75()
         run(f"ls -lh {INFINI_ROOT}/lib* && ls -la {INFINI_ROOT}/share/licenses/InfiniOps", env=env, step_name="verify_prebuilt_infinicore")
         return
 
