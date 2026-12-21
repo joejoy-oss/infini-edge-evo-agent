@@ -10,6 +10,6 @@
   "enable_internet": "true",
   "dataset_sources": [],
   "competition_sources": [],
-  "kernel_sources": [],
+  "kernel_sources": ["x1ngyu/infinicore-t4-prebuilt"],
   "model_sources": []
 }

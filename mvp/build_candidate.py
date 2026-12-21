@@ -55,13 +55,21 @@ def main():
 
     build_log = ""
     if needs_cpp_build:
+        import sysconfig
         abi = os.environ.get("INFINILM_CXX11_ABI", "1")
+        b_env = os.environ.copy()
+        try:
+            import pybind11
+            b_env["PYBIND11_INCLUDE"] = pybind11.get_include()
+            b_env["PYTHON_INCLUDE_DIR"] = sysconfig.get_path("include")
+        except Exception:
+            pass
         cmd = (
             f"xmake f -y -m release --cxx11-abi={abi} "
             f"&& xmake build infinilm_runtime _infinilm "
             f"&& xmake install infinilm_runtime _infinilm"
         )
-        bp = subprocess.run(cmd, shell=True, cwd=repo_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        bp = subprocess.run(cmd, shell=True, cwd=repo_dir, env=b_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         build_log = (bp.stdout or "")[-4000:]
         if bp.returncode != 0:
             res = {

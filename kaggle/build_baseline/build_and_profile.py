@@ -178,7 +178,7 @@ def prepare_cuda_driver_stub():
 def install_tools():
     if not (shutil.which("xmake") or Path("/root/.local/bin/xmake").exists()):
         run("curl -fsSL https://xmake.io/shget.text | bash", step_name="install_xmake")
-    run("pip install -q psutil janus xxhash", step_name="install_py_deps")
+    run("pip install -q psutil janus xxhash pybind11", step_name="install_py_deps")
 
 
 def get_base_env(cxx11_abi: int, stub_dir: str):
@@ -227,6 +227,16 @@ def clone_pinned_repo(env):
 
 
 def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
+    prebuilt = Path("/kaggle/input/infinicore-t4-prebuilt/infinicore_t4_root.tar.gz")
+    if prebuilt.exists():
+        print(f"Using prebuilt InfiniCore cache: {prebuilt}", flush=True)
+        if INFINI_ROOT.exists():
+            shutil.rmtree(INFINI_ROOT)
+        with tarfile.open(prebuilt, "r:gz") as tar:
+            tar.extractall("/tmp")
+        run(f"ls -lh {INFINI_ROOT}/lib* && ls -la {INFINI_ROOT}/share/licenses/InfiniOps", env=env, step_name="verify_prebuilt_infinicore")
+        return
+
     core_dir = REPO_DIR / "third_party/InfiniCore"
     INFINI_ROOT.mkdir(parents=True, exist_ok=True)
     abi_flag = f"-D_GLIBCXX_USE_CXX11_ABI={env['INFINILM_CXX11_ABI']}"
@@ -291,18 +301,24 @@ def build_infinicore(env, cuda_arch: str, cuda_driver_lib: str, stub_dir: str):
 
 
 def build_infinilm(env):
+    import pybind11, sysconfig
     abi = env["INFINILM_CXX11_ABI"]
+    b_env = env.copy()
+    b_env["PYBIND11_INCLUDE"] = pybind11.get_include()
+    b_env["PYTHON_INCLUDE_DIR"] = sysconfig.get_path("include")
     run(
         f"xmake f -y -m release --cxx11-abi={abi} "
-        f"&& pip install -e . --no-build-isolation",
+        f"&& xmake build -v infinilm_runtime && xmake install infinilm_runtime "
+        f"&& xmake build -v _infinilm && xmake install _infinilm "
+        f"&& pip install -v -e . --no-build-isolation --no-deps",
         cwd=REPO_DIR,
-        env=env,
+        env=b_env,
         step_name="build_infinilm",
     )
     run(
         "python3 -c 'import infinilm, _infinilm; print(\"infinilm:\", infinilm.__file__, \"_infinilm:\", _infinilm.__file__)'",
         cwd=REPO_DIR,
-        env=env,
+        env=b_env,
         step_name="verify_infinilm_import",
     )
 
