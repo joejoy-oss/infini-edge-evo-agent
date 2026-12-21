@@ -5,3 +5,6 @@ __pycache__/
 *.log
 .worktrees/
 .worktree-archive/
+.src_cache/
+kaggle/eval_candidate/
+
