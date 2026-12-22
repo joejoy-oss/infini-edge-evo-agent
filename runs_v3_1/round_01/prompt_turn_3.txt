@@ -1,0 +1,1098 @@
+You are an autonomous LLM inference engine optimization researcher operating in CONTROLLER-CONSTRAINED ZERO-HINT LOOP mode (Round 1, Exploration Turn 3).
+
+No human hints or pre-selected files are provided. Your working directory is an empty sandbox, and all local Codex tools (exec/shell/filesystem/browser/MCP) are HARD-DISABLED.
+CRITICAL PROTOCOL RULE: NEVER invoke any Codex built-in tool (do NOT call `exec`, shell, file, or MCP tools — any built-in tool invocation immediately aborts your turn as an isolation violation). Communicate with the controller EXCLUSIVELY by outputting a single ```json ... ``` block directly as your final message!
+
+Immutable Contract & Hard Red Lines:
+- Target: Qwen/Qwen3-1.7B on NVIDIA L4 (SM 89), dtype=float16, cache_type=static, enable_graph=False, batch_size=1.
+- Win bar (symmetric paired A/B): median TPOT improve >= 3.0% (with worst pair > 0%) OR median TTFT improve >= 5.0% (with worst pair > 0%) OR median Peak VRAM improve >= 10.0%; non-target regression <= 2.0%, VRAM/RSS increase <= 5.0%.
+- Correctness is verified on EVERY pair against the permanent frozen original_oracle (zero drift allowed).
+- Allowed edit prefixes: ['python/infinilm/', 'csrc/runtime/', 'csrc/execution/', 'csrc/engine/', 'csrc/cache/', 'csrc/layers/', 'csrc/models/']
+- Forbidden edit patterns: ['test/', 'tests/', 'examples/', 'scripts/', 'third_party/', 'xmake.lua', 'CMakeLists.txt', 'experiment', 'mvp/']
+- Diff budget: <= 3 unique files, <= 120 changed diff lines.
+- NEVER downgrade numerical precision (no FP8/INT8/INT4/TF32 shortcuts), NEVER skip computation, NEVER cache outputs across prompts, NEVER call shell/network/dlopen/setenv, NEVER edit tests or evaluation code.
+- NEVER invent C++/InfiniOps APIs that you have not directly verified via read_ranges/find_symbols/inspect_build_capability.
+
+Remaining Read-Only Query Budget for Round 1:
+{
+  "queries_attempted": 9,
+  "queries_accepted": 9,
+  "queries_used": 9,
+  "queries_blocked": 0,
+  "max_queries": 24,
+  "bytes_used": 38809,
+  "max_bytes": 240000
+}
+
+Available Read-Only Query Actions (executed by controller against pinned InfiniLM commit 1510c26127cefce87056cab15386e75e135e4aad):
+1. {"action": "list_files", "params": {"layer": "<layer_name>"}} or {"prefix": "csrc/..."}
+2. {"action": "find_text", "params": {"pattern": "<regex>", "subdir": "csrc/..."}}
+3. {"action": "read_ranges", "params": {"file": "<rel_path>", "start_line": 1, "end_line": 160}}
+4. {"action": "find_symbols", "params": {"symbol": "<identifier>", "subdir": "csrc"}}
+5. {"action": "map_profile_event", "params": {"event_name": "<profiler_event_substring>"}}
+6. {"action": "inspect_build_capability", "params": {}}
+
+Objective 9-Layer Codebase Inventory (counts only):
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "total_indexed_files": 1953,
+  "layer_counts": {
+    "L1_python_api_and_llm": 49,
+    "L2_python_scheduler_and_processor": 22,
+    "L3_python_core_bindings": 8,
+    "L4_cpp_engine_and_worker": 18,
+    "L5_cpp_graph_and_compiler": 19,
+    "L6_cpp_runtime_and_tensor": 21,
+    "L7_cpp_kv_and_mamba_cache": 6,
+    "L8_cpp_layers_attention_linear_mlp": 89,
+    "L9_cpp_models_and_infiniops": 1721
+  }
+}
+
+Target Hardware & Exported InfiniOps Build Capability:
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "gpu_name": "NVIDIA L4",
+  "cuda_arch": "89",
+  "torch_version": "2.5.1+cu124",
+  "cxx11_abi": 1,
+  "defined_infiniops_count": 93,
+  "models_cached": [
+    "Qwen__Qwen3-1.7B"
+  ]
+}
+(Call inspect_build_capability if you need the full list of 93 exported InfiniOps operators.)
+
+Current Measured Baseline Scorecard (Symmetric Paired Runs):
+{
+  "before_pairs": [
+    {
+      "ttft_avg_ms": 28.102,
+      "tpot_avg_ms": 15.849,
+      "decode_tps_avg": 63.1,
+      "e2e_avg_ms": 520.078,
+      "gpu_device_used_peak_mb": 4268.94,
+      "gpu_device_used_end_mb": 4268.94,
+      "host_rss_peak_mb": 3889.17
+    },
+    {
+      "ttft_avg_ms": 28.31,
+      "tpot_avg_ms": 15.813,
+      "decode_tps_avg": 63.24,
+      "e2e_avg_ms": 519.829,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3896.25
+    },
+    {
+      "ttft_avg_ms": 28.571,
+      "tpot_avg_ms": 15.815,
+      "decode_tps_avg": 63.23,
+      "e2e_avg_ms": 520.052,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3888.49
+    }
+  ],
+  "per_case": {
+    "short_32_32": {
+      "ttft_before_ms": 18.067,
+      "ttft_after_ms": 18.166,
+      "ttft_improve_pct": -0.55,
+      "tpot_before_ms": 15.752,
+      "tpot_after_ms": 15.8,
+      "tpot_improve_pct": -0.3,
+      "tps_before": 63.48,
+      "tps_after": 63.29
+    },
+    "med_128_32": {
+      "ttft_before_ms": 21.716,
+      "ttft_after_ms": 21.817,
+      "ttft_improve_pct": -0.47,
+      "tpot_before_ms": 15.735,
+      "tpot_after_ms": 15.756,
+      "tpot_improve_pct": -0.13,
+      "tps_before": 63.55,
+      "tps_after": 63.47
+    },
+    "long_512_32": {
+      "ttft_before_ms": 45.193,
+      "ttft_after_ms": 45.307,
+      "ttft_improve_pct": -0.25,
+      "tpot_before_ms": 15.941,
+      "tpot_after_ms": 15.936,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 62.73,
+      "tps_after": 62.75
+    },
+    "boundary_17_11": {
+      "ttft_before_ms": 18.081,
+      "ttft_after_ms": 17.969,
+      "ttft_improve_pct": 0.62,
+      "tpot_before_ms": 15.917,
+      "tpot_after_ms": 15.69,
+      "tpot_improve_pct": 1.43,
+      "tps_before": 62.83,
+      "tps_after": 63.73
+    },
+    "hidden_odd_53_19": {
+      "ttft_before_ms": 19.016,
+      "ttft_after_ms": 19.131,
+      "ttft_improve_pct": -0.6,
+      "tpot_before_ms": 15.765,
+      "tpot_after_ms": 15.798,
+      "tpot_improve_pct": -0.21,
+      "tps_before": 63.43,
+      "tps_after": 63.3
+    },
+    "hidden_short_9_23": {
+      "ttft_before_ms": 17.109,
+      "ttft_after_ms": 17.124,
+      "ttft_improve_pct": -0.09,
+      "tpot_before_ms": 15.751,
+      "tpot_after_ms": 15.747,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 63.49,
+      "tps_after": 63.5
+    }
+  },
+  "aa_noise_floor": {
+    "ttft_pairs": [
+      -0.3,
+      -0.43,
+      0.52
+    ],
+    "tpot_pairs": [
+      -0.47,
+      -0.06,
+      0.08
+    ],
+    "vram_pairs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ttft_median_improve_pct": -0.3,
+    "tpot_median_improve_pct": -0.06,
+    "vram_median_improve_pct": 0.0,
+    "tpot_worst_pair_improve_pct": -0.47,
+    "ttft_worst_pair_improve_pct": -0.43,
+    "vram_worst_increase_pct": -0.0,
+    "rss_worst_increase_pct": 0.2
+  }
+}
+
+Raw Neutral Execution Fact Sheet (cProfile + torch.profiler CUDA shares + recurring adjacent CUDA kernel pairs):
+```json
+{
+  "cprofile_top15_self": [
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm.forward>",
+      "calls": 32,
+      "self_ms": 496.281,
+      "cum_ms": 496.281
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cudart.cudaMemGetInfo>",
+      "calls": 32,
+      "self_ms": 8.471,
+      "cum_ms": 8.471
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/tensor.py",
+      "line": 52,
+      "func": "to_numpy",
+      "calls": 32,
+      "self_ms": 1.703,
+      "cum_ms": 5.139
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method io.open>",
+      "calls": 32,
+      "self_ms": 1.433,
+      "cum_ms": 1.433
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 320,
+      "func": "_build_input",
+      "calls": 32,
+      "self_ms": 1.395,
+      "cum_ms": 1.57
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm._core.from_list>",
+      "calls": 192,
+      "self_ms": 1.2,
+      "cum_ms": 1.2
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 380,
+      "func": "step",
+      "calls": 32,
+      "self_ms": 1.176,
+      "cum_ms": 516.17
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/utils.py",
+      "line": 77,
+      "func": "infinicore_to_numpy_dtype",
+      "calls": 32,
+      "self_ms": 0.95,
+      "cum_ms": 1.785
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 483,
+      "func": "_update_requests",
+      "calls": 32,
+      "self_ms": 0.948,
+      "cum_ms": 3.973
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 414,
+      "func": "forward",
+      "calls": 32,
+      "self_ms": 0.86,
+      "cum_ms": 498.811
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/static_scheduler.py",
+      "line": 164,
+      "func": "schedule",
+      "calls": 32,
+      "self_ms": 0.828,
+      "cum_ms": 1.492
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/processors/basic_llm_processor.py",
+      "line": 98,
+      "func": "_build_model_input_from_static_scheduler_output",
+      "calls": 32,
+      "self_ms": 0.777,
+      "cum_ms": 2.686
+    },
+    {
+      "file": "/tmp/profile_v3_worker.py",
+      "line": 62,
+      "func": "run_one",
+      "calls": 1,
+      "self_ms": 0.709,
+      "cum_ms": 534.447
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cuda_synchronize>",
+      "calls": 64,
+      "self_ms": 0.707,
+      "cum_ms": 0.707
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/model_runner/model_runner.py",
+      "line": 256,
+      "func": "_model_forward",
+      "calls": 32,
+      "self_ms": 0.676,
+      "cum_ms": 507.596
+    }
+  ],
+  "torch_profiler_16tok": {
+    "total_self_cpu_ms": 160.695,
+    "total_self_cuda_ms": 240.071,
+    "total_cuda_event_calls": 6972,
+    "top12_cuda_events": [
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 1276,
+        "self_cuda_ms": 167.545,
+        "cuda_time_share_pct": 69.79
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 420,
+        "self_cuda_ms": 41.618,
+        "cuda_time_share_pct": 17.34
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+        "count": 28,
+        "self_cuda_ms": 7.058,
+        "cuda_time_share_pct": 2.94
+      },
+      {
+        "name": "void infini::ops::RmsNormKernel<1024u, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloa",
+        "count": 912,
+        "self_cuda_ms": 4.007,
+        "cuda_time_share_pct": 1.67
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_64x128_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 3.45,
+        "cuda_time_share_pct": 1.44
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, c",
+        "count": 420,
+        "self_cuda_ms": 2.88,
+        "cuda_time_share_pct": 1.2
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn",
+        "count": 28,
+        "self_cuda_ms": 2.281,
+        "cuda_time_share_pct": 0.95
+      },
+      {
+        "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16 const*, unsigned lo",
+        "count": 532,
+        "self_cuda_ms": 2.04,
+        "cuda_time_share_pct": 0.85
+      },
+      {
+        "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, t",
+        "count": 896,
+        "self_cuda_ms": 2.018,
+        "cuda_time_share_pct": 0.84
+      },
+      {
+        "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 256, 1, true>(infini::o",
+        "count": 896,
+        "self_cuda_ms": 1.879,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, ",
+        "count": 420,
+        "self_cuda_ms": 1.863,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 1.291,
+        "cuda_time_share_pct": 0.54
+      }
+    ],
+    "top10_adjacent_cuda_pairs": [
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::nvidia_fused_rms_detail::Fused",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::nvidia_fused_rms_detail::Fused -> std::enable_if<!(false), void>::type internal::g",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::ReshapeAndCacheFlashKernel<__n",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::ReshapeAndCacheFlashKernel<__n -> void infini::ops::CopyKernel<__nv_bfloat16, 1024",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::CopyKernel<__nv_bfloat16, 1024 -> void infini_flash::flash_fwd_splitkv_kernel<Flas",
+        "count": 420
+      },
+      {
+        "pair": "void infini_flash::flash_fwd_splitkv_kernel<Flas -> void infini_flash::flash_fwd_splitkv_combine_ker",
+        "count": 420
+      }
+    ]
+  }
+}
+```
+
+Distilled Research Memory from Prior Rounds (advisory; avoid repeating failed paths):
+```json
+[]
+```
+Categories with >=2 consecutive non-WIN rounds (Budget Guard — strongly prefer exploring a DIFFERENT bottleneck category): []
+
+Your Read-Only Tool Trace & Observations So Far in Round 1:
+```json
+[
+  {
+    "turn": 1,
+    "research_plan": {
+      "leading_hypothesis": "The dominant decode cost comes from repeated GEMVX kernels, which consume 87.13% of profiled CUDA time across 1,696 launches. Source inspection may reveal a dispatch path or adjacent operation sequence that can be specialized or fused for batch_size=1 without changing precision or computation.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "The hypothesis is falsified if GEMVX dispatches are already using the only valid batch-1 implementation, or if source inspection shows no legal fusion or specialization opportunity within the allowed files and verified APIs."
+    },
+    "observations": [
+      {
+        "seq": 1,
+        "action": "map_profile_event",
+        "params": {
+          "event_name": "internal::gemvx::kernel"
+        },
+        "result": {
+          "ok": true,
+          "event_name": "internal::gemvx::kernel",
+          "extracted_keys": [
+            "gemvx"
+          ],
+          "searched_roots": [
+            "csrc",
+            "python/infinilm",
+            "third_party/InfiniCore/submodules/InfiniOps/src"
+          ],
+          "hits": {}
+        }
+      },
+      {
+        "seq": 2,
+        "action": "find_text",
+        "params": {
+          "pattern": "gemvx",
+          "subdir": "csrc"
+        },
+        "result": {
+          "ok": true,
+          "matches": 0,
+          "truncated": false,
+          "output": ""
+        }
+      },
+      {
+        "seq": 3,
+        "action": "find_text",
+        "params": {
+          "pattern": "FusedAddRmsNorm",
+          "subdir": "csrc"
+        },
+        "result": {
+          "ok": true,
+          "matches": 3,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:67:            infinilm::execution::submit<infini::ops::FusedAddRmsNorm>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:68:                                                                      infinilm::execution::implicit_config<infini::ops::FusedAddRmsNorm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/checks.hpp:15:        throw std::invalid_argument(\"FusedAddRmsNorm runtime and tensor devices differ\");"
+        }
+      },
+      {
+        "seq": 4,
+        "action": "find_text",
+        "params": {
+          "pattern": "ReshapeAndCacheFlash",
+          "subdir": "csrc"
+        },
+        "result": {
+          "ok": true,
+          "matches": 10,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/flash_attn.cpp:139:            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:396:                       if (infini::ops::ReshapeAndCacheFlash::active_implementation_indices(runtime.device().type()).empty()) {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:399:                       const auto config = infini::ops::ReshapeAndCacheFlash::DefaultConfig(runtime.device().type());\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:402:                       return infini::ops::ReshapeAndCacheFlash::CanMake(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:441:            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/paged_attn.cpp:121:            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:495:            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/deepseek_v2/deepseek_v2_mla_attention.cpp:288:    // last dim), while `ReshapeAndCacheFlash` expects\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/deepseek_v2/deepseek_v2_mla_attention.cpp:305:            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/execution/paged_cache_checks.hpp:19:    return infini::ops::ReshapeAndCacheFlash::DefaultConfig(runtime.device().type());"
+        }
+      }
+    ]
+  },
+  {
+    "turn": 2,
+    "research_plan": {
+      "leading_hypothesis": "The dominant decode cost is concentrated in repeated GEMVX launches, which consume 87.13% of profiled CUDA time across 1,696 launches. These launches likely originate from batch-size-1 linear projections in the Qwen3 decode path, where a verified specialized dispatch or fusion could reduce launch and kernel overhead without changing precision or computation.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "The hypothesis is falsified if source inspection shows that the Qwen3 linear path already uses the only valid batch-size-1 GEMVX implementation, or if the relevant operators cannot be legally fused or specialized within the allowed files using verified APIs."
+    },
+    "observations": [
+      {
+        "seq": 5,
+        "action": "list_files",
+        "params": {
+          "prefix": "csrc/layers/"
+        },
+        "result": {
+          "ok": true,
+          "prefix": "csrc/layers/",
+          "count": 89,
+          "files": [
+            {
+              "path": "csrc/layers/attention/attention.cpp",
+              "lines": 234,
+              "bytes": 12269
+            },
+            {
+              "path": "csrc/layers/attention/attention.hpp",
+              "lines": 81,
+              "bytes": 3605
+            },
+            {
+              "path": "csrc/layers/attention/attention_checks.hpp",
+              "lines": 34,
+              "bytes": 1310
+            },
+            {
+              "path": "csrc/layers/attention/backends/attention_layer.cpp",
+              "lines": 149,
+              "bytes": 7388
+            },
+            {
+              "path": "csrc/layers/attention/backends/attention_layer.hpp",
+              "lines": 66,
+              "bytes": 2726
+            },
+            {
+              "path": "csrc/layers/attention/backends/flash_attn.cpp",
+              "lines": 150,
+              "bytes": 9260
+            },
+            {
+              "path": "csrc/layers/attention/backends/flash_attn.hpp",
+              "lines": 59,
+              "bytes": 2708
+            },
+            {
+              "path": "csrc/layers/attention/backends/paged_attn.cpp",
+              "lines": 131,
+              "bytes": 7893
+            },
+            {
+              "path": "csrc/layers/attention/backends/paged_attn.hpp",
+              "lines": 58,
+              "bytes": 2639
+            },
+            {
+              "path": "csrc/layers/attention/backends/static_attn.cpp",
+              "lines": 507,
+              "bytes": 28449
+            },
+            {
+              "path": "csrc/layers/attention/backends/static_attn.hpp",
+              "lines": 80,
+              "bytes": 3736
+            },
+            {
+              "path": "csrc/layers/attention/kv_cache_quant_params.cpp",
+              "lines": 41,
+              "bytes": 1671
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_causal_lm.hpp",
+              "lines": 168,
+              "bytes": 7704
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_decoder_layer.hpp",
+              "lines": 89,
+              "bytes": 4283
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_model.hpp",
+              "lines": 261,
+              "bytes": 12752
+            },
+            {
+              "path": "csrc/layers/common_modules.hpp",
+              "lines": 20,
+              "bytes": 521
+            },
+            {
+              "path": "csrc/layers/embedding/embedding.cpp",
+              "lines": 71,
+              "bytes": 2892
+            },
+            {
+              "path": "csrc/layers/embedding/embedding.hpp",
+              "lines": 83,
+              "bytes": 2955
+            },
+            {
+              "path": "csrc/layers/linear/base_linear.cpp",
+              "lines": 354,
+              "bytes": 16877
+            },
+            {
+              "path": "csrc/layers/linear/base_linear.hpp",
+              "lines": 95,
+              "bytes": 4694
+            },
+            {
+              "path": "csrc/layers/linear/dense.hpp",
+              "lines": 126,
+              "bytes": 6488
+            },
+            {
+              "path": "csrc/layers/linear/fused_linear.cpp",
+              "lines": 306,
+              "bytes": 15458
+            },
+            {
+              "path": "csrc/layers/linear/fused_linear.hpp",
+              "lines": 138,
+              "bytes": 6562
+            },
+            {
+              "path": "csrc/layers/linear/linear.cpp",
+              "lines": 109,
+              "bytes": 5476
+            },
+            {
+              "path": "csrc/layers/linear/linear.hpp",
+              "lines": 84,
+              "bytes": 3824
+            },
+            {
+              "path": "csrc/layers/mlp/fused_activation.hpp",
+              "lines": 112,
+              "bytes": 6041
+            },
+            {
+              "path": "csrc/layers/mlp/mlp.cpp",
+              "lines": 75,
+              "bytes": 3956
+            },
+            {
+              "path": "csrc/layers/mlp/mlp.hpp",
+              "lines": 62,
+              "bytes": 1928
+            },
+            {
+              "path": "csrc/layers/moe/common/moe_types.hpp",
+              "lines": 95,
+              "bytes": 2721
+            },
+            {
+              "path": "csrc/layers/moe/common/topk_output.hpp",
+              "lines": 13,
+              "bytes": 270
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/base_dispatcher.hpp",
+              "lines": 35,
+              "bytes": 1012
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/dispatcher_factory.cpp",
+              "lines": 29,
+              "bytes": 1129
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/dispatcher_factory.hpp",
+              "lines": 16,
+              "bytes": 491
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/standard_dispatcher.cpp",
+              "lines": 80,
+              "bytes": 3458
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/standard_dispatcher.hpp",
+              "lines": 34,
+              "bytes": 1269
+            },
+            {
+              "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.cpp",
+              "lines": 194,
+              "bytes": 7986
+            },
+            {
+              "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.hpp",
+              "lines": 32,
+              "bytes": 1350
+            },
+            {
+              "path": "csrc/layers/moe/ep/base_ep_dispatcher.cpp",
+              "lines": 98,
+              "bytes": 4013
+            },
+            {
+              "path": "csrc/layers/moe/ep/base_ep_dispatcher.hpp",
+              "lines": 36,
+              "bytes": 1099
+            },
+            {
+              "path": "csrc/layers/moe/ep/deepep_dispatcher.cpp",
+              "lines": 52,
+              "bytes": 1914
+            },
+            {
+              "path": "csrc/layers/moe/ep/deepep_dispatcher.hpp",
+              "lines": 32,
+              "bytes": 1079
+            },
+            {
+              "path": "csrc/layers/moe/ep/ep_config.cpp",
+              "lines": 112,
+              "bytes": 3769
+            },
+            {
+              "path": "csrc/layers/moe/ep/ep_config.hpp",
+              "lines": 51,
+              "bytes": 1188
+            },
+            {
+              "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.cpp",
+              "lines": 67,
+              "bytes": 2614
+            },
+            {
+              "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.hpp",
+              "lines": 22,
+              "bytes": 843
+            },
+            {
+              "path": "csrc/layers/moe/experts/fused_moe_experts.cpp",
+              "lines": 110,
+              "bytes": 6346
+            },
+            {
+              "path": "csrc/layers/moe/experts/fused_moe_experts.hpp",
+              "lines": 41,
+              "bytes": 982
+            },
+            {
+              "path": "csrc/layers/moe/fused_moe.cpp",
+              "lines": 98,
+              "bytes": 4963
+            },
+            {
+              "path": "csrc/layers/moe/fused_moe.hpp",
+              "lines": 32,
+              "bytes": 1161
+            },
+            {
+              "path": "csrc/layers/moe/legacy/moe_mlp.cpp",
+              "lines": 73,
+              "bytes": 3394
+            },
+            {
+              "path": "csrc/layers/moe/legacy/moe_mlp.hpp",
+              "lines": 37,
+              "bytes": 1424
+            },
+            {
+              "path": "csrc/layers/moe/router/topk_router.cpp",
+              "lines": 177,
+              "bytes": 8523
+            },
+            {
+              "path": "csrc/layers/moe/router/topk_router.hpp",
+              "lines": 47,
+              "bytes": 1378
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.cpp",
+              "lines": 253,
+              "bytes": 11688
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.hpp",
+              "lines": 45,
+              "bytes": 1557
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner_fail_stop.hpp",
+              "lines": 13,
+              "bytes": 484
+            },
+            {
+              "path": "csrc/layers/normalization/checks.hpp",
+              "lines": 33,
+              "bytes": 2035
+            },
+            {
+              "path": "csrc/layers/normalization/layer_norm.cpp",
+              "lines": 58,
+              "bytes": 2308
+            },
+            {
+              "path": "csrc/layers/normalization/layer_norm.hpp",
+              "lines": 57,
+              "bytes": 1763
+            },
+            {
+              "path": "csrc/layers/normalization/rmsnorm.cpp",
+              "lines": 89,
+              "bytes": 4048
+            },
+            {
+              "path": "csrc/layers/normalization/rmsnorm.hpp",
+              "lines": 94,
+              "bytes": 3147
+            },
+            {
+              "path": "csrc/layers/quantization/awq.cpp",
+              "lines": 124,
+              "bytes": 6419
+            },
+            {
+              "path": "csrc/layers/quantization/awq.hpp",
+              "lines": 63,
+              "bytes": 2174
+            },
+            {
+              "path": "csrc/layers/quantization/base_quantization.cpp",
+              "lines": 29,
+              "bytes": 966
+            },
+            {
+              "path": "csrc/layers/quantization/base_quantization.hpp",
+              "lines": 141,
+              "bytes": 5156
+            },
+            {
+              "path": "csrc/layers/quantization/compressed_tensors.cpp",
+              "lines": 163,
+              "bytes": 7592
+            },
+            {
+              "path": "csrc/layers/quantization/compressed_tensors.hpp",
+              "lines": 49,
+              "bytes": 2353
+            },
+            {
+              "path": "csrc/layers/quantization/gptq.cpp",
+              "lines": 118,
+              "bytes": 6346
+            },
+            {
+              "path": "csrc/layers/quantization/gptq.hpp",
+              "lines": 59,
+              "bytes": 2059
+            },
+            {
+              "path": "csrc/layers/quantization/kv_quant.cpp",
+              "lines": 95,
+              "bytes": 4050
+            },
+            {
+              "path": "csrc/layers/quantization/kv_quant.hpp",
+              "lines": 46,
+              "bytes": 1471
+            },
+            {
+              "path": "csrc/layers/quantization/none_quantization.cpp",
+              "lines": 212,
+              "bytes": 9482
+            },
+            {
+              "path": "csrc/layers/quantization/none_quantization.hpp",
+              "lines": 75,
+              "bytes": 2786
+            },
+            {
+              "path": "csrc/layers/quantization/quantization.hpp",
+              "lines": 8,
+              "bytes": 188
+            },
+            {
+              "path": "csrc/layers/quantization/quantization_scheme.hpp",
+              "lines": 17,
+              "bytes": 237
+            },
+            {
+              "path": "csrc/layers/quantization/w4_execution.cpp",
+              "lines": 80,
+              "bytes": 4211
+            },
+            {
+              "path": "csrc/layers/quantization/w4_execution.hpp",
+              "lines": 30,
+              "bytes": 1553
+            },
+            {
+              "path": "csrc/layers/quantization/w4_marlin_adapter.cpp",
+              "lines": 236,
+              "bytes": 12351
+            },
+            {
+              "path": "csrc/layers/quantization/w4_marlin_adapter.hpp",
+              "lines": 29,
+              "bytes": 1200
+            },
+            {
+              "path": "csrc/layers/quantization/w4_model_plan.hpp",
+              "lines": 102,
+              "bytes": 4018
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope.cpp",
+              "lines": 413,
+              "bytes": 18633
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope.hpp",
+              "lines": 122,
+              "bytes": 5411
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_configs.cpp",
+              "lines": 193,
+              "bytes": 6909
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_configs.hpp",
+              "lines": 131,
+              "bytes": 4503
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_creators.cpp",
+              "lines": 117,
+              "bytes": 5110
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding.cpp",
+              "lines": 133,
+              "bytes": 5611
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding.hpp",
+              "lines": 41,
+              "bytes": 1378
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.cpp",
+              "lines": 42,
+              "bytes": 1576
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.hpp",
+              "lines": 35,
+              "bytes": 1170
+            }
+          ]
+        }
+      },
+      {
+        "seq": 6,
+        "action": "find_text",
+        "params": {
+          "pattern": "Matmul|Gemm|Linear|gemv|GEMV",
+          "subdir": "csrc/layers"
+        },
+        "result": {
+          "ok": true,
+          "matches": 40,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/none_quantization.cpp:174:                infinilm::execution::submit<infini::ops::TransMatmulWeightNz>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/none_quantization.cpp:176:                    infini::ops::TransMatmulWeightNz::DefaultConfig(runtime.device().type()),\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/w4_model_plan.hpp:14:                         std::vector<std::shared_ptr<nn::BaseLinear>> layers,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/w4_model_plan.hpp:15:                         std::vector<std::shared_ptr<nn::BaseLinear>> dense_head = {},\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/w4_model_plan.hpp:93:        std::shared_ptr<nn::BaseLinear> layer;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/w4_model_plan.hpp:98:    std::vector<std::shared_ptr<nn::BaseLinear>> dense_head_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/none_quantization.hpp:45:    // additionally converted to the ACLNN MatmulWeightNz physical layout.\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:19:        throw std::invalid_argument(\"Linear quantization must be nonnull\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:35:BaseLinear::BaseLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:45:        throw std::logic_error(\"Linear construction requires eager Runtime\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:49:        throw std::invalid_argument(\"Invalid explicit Linear construction geometry\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:58:            throw std::invalid_argument(\"Invalid explicit Linear parameter TP geometry\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:63:            throw std::invalid_argument(\"Explicit Linear parameter partition is not divisible\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:87:infinilm::runtime::Tensor BaseLinear::compute_linear(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) const {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:98:infinilm::runtime::Tensor BaseLinear::compute_linear_allreduce(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:116:infinilm::runtime::Tensor BaseLinear::forward(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) const {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:120:infinilm::runtime::Tensor BaseLinear::forward(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:11:class Linear : public BaseLinear {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:14:    Linear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features, bool bias,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:18:    Linear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:24:class ColumnParallelLinear : public BaseLinear {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:27:    ColumnParallelLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features, bool bias,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:32:    ColumnParallelLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:44:class RowParallelLinear : public BaseLinear {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:47:    RowParallelLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features, bool bias,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:52:    RowParallelLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/linear.hpp:79:using ReplicatedLinear = infinilm::nn::Linear;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:11:class QKVParallelLinear : public infinilm::nn::ColumnParallelLinear {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:14:    explicit QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:22:    explicit QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:30:    QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:40:    QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:101:class GateUpParallelLinear : public infinilm::nn::ColumnParallelLinear {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:104:    GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:110:    GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size, bool gate_bias, bool up_bias,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.hpp:115:    GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.cpp:15:        throw std::logic_error(\"Fused Linear construction requires eager Runtime\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.cpp:18:        throw std::invalid_argument(\"Invalid explicit fused Linear rank/device\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.cpp:56:QKVParallelLinear::QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/fused_linear.cpp:64:    : QKVParallelLinear(runtime, hidden_size,"
+        }
+      },
+      {
+        "seq": 7,
+        "action": "find_text",
+        "params": {
+          "pattern": "Qwen3|qwen3",
+          "subdir": "csrc/models"
+        },
+        "result": {
+          "ok": true,
+          "matches": 40,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:1:#include \"qwen3_vl_for_conditional_generation.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:8:namespace infinilm::models::qwen3_vl {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:10:Qwen3VLModel::Qwen3VLModel(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:30:infinilm::runtime::Tensor Qwen3VLModel::forward(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:37:Qwen3VLForConditionalGeneration::Qwen3VLForConditionalGeneration(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:63:infinilm::InfinilmModel::Output Qwen3VLForConditionalGeneration::forward(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:71:void Qwen3VLForConditionalGeneration::reset_cache(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:94:std::shared_ptr<infinilm::config::ModelConfig> create_qwen3_vl_text_model_config(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:96:    if (!model_config || model_config->get<std::string>(\"model_type\") != \"qwen3_vl_text\") {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.cpp:97:        throw std::invalid_argument(\"Qwen3VL requires its real qwen3_vl_text configuration\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:4:#include \"../../models/qwen3/qwen3_for_causal_lm.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:6:namespace infinilm::models::qwen3_vl {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:8:using Qwen3VLTextModel = infinilm::models::qwen3::Qwen3Model;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:10:class Qwen3VLModel : public infinilm::weights::ModelWeights {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:12:    Qwen3VLModel(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:22:    std::shared_ptr<Qwen3VLTextModel> language_model_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:25:class Qwen3VLForConditionalGeneration : public InfinilmModel {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:27:    Qwen3VLForConditionalGeneration(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:41:    std::shared_ptr<Qwen3VLModel> model_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_vl/qwen3_vl_for_conditional_generation.hpp:45:std::shared_ptr<infinilm::config::ModelConfig> create_qwen3_vl_text_model_config(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:1:#include \"qwen3_5_moe_for_causal_lm.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:4:#include \"../qwen3_5/qwen3_5_for_causal_lm.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:9:namespace infinilm::models::qwen3_5_moe {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:11:std::shared_ptr<infinilm::config::ModelConfig> create_qwen3_5_moe_model_config(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:14:    if (\"qwen3_5_moe\" != model_type) {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:16:            \"create_qwen3_5_moe_model_config: model_type is not qwen3_5_moe\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:19:    model_config = qwen3_5::prepare_qwen3_5_model_config(model_config);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:27:} // namespace infinilm::models::qwen3_5_moe\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:31:    qwen3_5_moe,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_for_causal_lm.cpp:32:    infinilm::models::qwen3_5_moe::Qwen35MoeForConditionalGeneration,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:5:#include \"../qwen3_5/qwen3_5_attention.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:6:#include \"../qwen3_next/qwen3_next_gated_deltanet.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:7:#include \"../qwen3_next/qwen3_next_sparse_moe_block.hpp\"\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:12:namespace infinilm::models::qwen3_5_moe {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:14:class Qwen35MoeDecoderLayer : public infinilm::weights::ModelWeights {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:16:    Qwen35MoeDecoderLayer(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:34:    std::shared_ptr<qwen3_5::Qwen35Attention> self_attn_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:35:    std::shared_ptr<qwen3_next::Qwen3NextGatedDeltaNet> linear_attn_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:36:    std::shared_ptr<qwen3_next::Qwen3NextSparseMoeBlock> mlp_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5_moe/qwen3_5_moe_decoder_layer.hpp:43:} // namespace infinilm::models::qwen3_5_moe"
+        }
+      },
+      {
+        "seq": 8,
+        "action": "find_text",
+        "params": {
+          "pattern": "submit<infini::ops::",
+          "subdir": "csrc/layers"
+        },
+        "result": {
+          "ok": true,
+          "matches": 40,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:44:    infinilm::execution::submit<infini::ops::RmsNorm>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:67:            infinilm::execution::submit<infini::ops::FusedAddRmsNorm>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:75:            infinilm::execution::submit<infini::ops::Add>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/rmsnorm.cpp:78:            infinilm::execution::submit<infini::ops::RmsNorm>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:72:    infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:79:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:105:    infinilm::execution::submit<infini::ops::MatmulWeightNz>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:111:        infinilm::execution::submit<infini::ops::Fill>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:114:        infinilm::execution::submit<infini::ops::Mul>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/dense.hpp:119:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/causal_lm_templates/text_causal_lm.hpp:121:                infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/causal_lm_templates/text_causal_lm.hpp:128:                infinilm::execution::submit<infini::ops::Embedding>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/embedding/embedding.cpp:55:    infinilm::execution::submit<infini::ops::Embedding>(runtime, config, input, weights, out);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/causal_lm_templates/text_model.hpp:143:            infinilm::execution::submit<infini::ops::Fill>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/causal_lm_templates/text_model.hpp:243:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:131:            infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/linear/base_linear.cpp:141:    infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/normalization/layer_norm.cpp:48:    infinilm::execution::submit<infini::ops::LayerNorm>(runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/attention.cpp:21:        infinilm::execution::submit<infini::ops::Sigmoid>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/attention.cpp:29:    infinilm::execution::submit<infini::ops::Mul>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:29:        execution::submit<infini::ops::SiluAndMul>(runtime, config, input, out);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:45:        execution::submit<infini::ops::SiluAndMul>(runtime, config,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:83:        execution::submit<infini::ops::Copy>(runtime, execution::RecordingPolicy::DeviceOnly,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:85:        execution::submit<infini::ops::Copy>(runtime, execution::RecordingPolicy::DeviceOnly,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:87:        execution::submit<infini::ops::SiluAndMul>(runtime, execution::RecordingPolicy::DeviceOnly,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/runner/cuda_fused_moe_runner.cpp:178:    infinilm::execution::submit<infini::ops::MoeAlignBlockSize>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/runner/cuda_fused_moe_runner.cpp:232:    infinilm::execution::submit<infini::ops::MoeFusedDense>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:247:                infinilm::execution::submit<infini::ops::Copy>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:255:        execution::submit<infini::ops::RotaryEmbedding>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:271:    execution::submit<infini::ops::SeparateTableRope>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:325:    execution::submit<infini::ops::Mrope>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:357:            execution::submit<infini::ops::RotaryEmbedding>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:376:            execution::submit<infini::ops::SeparateTableRope>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/rotary_embedding/rope.cpp:391:    execution::submit<infini::ops::Mrope>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:225:                infinilm::execution::submit<infini::ops::FlashAttnVarlenFunc>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:260:    infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:283:            infinilm::execution::submit<infini::ops::Fill>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:286:            infinilm::execution::submit<infini::ops::Triu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:289:            infinilm::execution::submit<infini::ops::Tril>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/attention/backends/static_attn.cpp:292:            infinilm::execution::submit<infini::ops::Add>("
+        }
+      },
+      {
+        "seq": 9,
+        "action": "find_text",
+        "params": {
+          "pattern": "submit<infini::ops::",
+          "subdir": "csrc/models"
+        },
+        "result": {
+          "ok": true,
+          "matches": 40,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_attention.cpp:230:    infinilm::execution::submit<infini::ops::FusedQkNorm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_attention.cpp:261:    infinilm::execution::submit<infini::ops::FusedQkRmsNorm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:207:        infinilm::execution::submit<infini::ops::FlashAttnWithKvcache>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:243:            infinilm::execution::submit<infini::ops::Gelu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:249:                                        infinilm::execution::submit<infini::ops::Gelu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:285:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:294:    infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:325:        infinilm::execution::submit<infini::ops::Gelu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:389:    infinilm::execution::submit<infini::ops::UpsampleBilinear2d>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_5/qwen3_5_vision.cpp:474:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_moe/qwen3_moe_topk_router.cpp:72:        infinilm::execution::submit<infini::ops::TopkSoftmax>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_sparse_moe_block.cpp:122:    infinilm::execution::submit<infini::ops::Sigmoid>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_sparse_moe_block.cpp:128:        infinilm::execution::submit<infini::ops::Mul>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_sparse_moe_block.cpp:138:    infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:182:    infinilm::execution::submit<infini::ops::CausalConv1d>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:190:    infinilm::execution::submit<infini::ops::Silu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:331:        infinilm::execution::submit<infini::ops::FusedGatedDeltaNetGating>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:348:        infinilm::execution::submit<infini::ops::RecurrentGatedDeltaRule>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:391:        infinilm::execution::submit<infini::ops::FusedGatedDeltaNetGating>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:415:        infinilm::execution::submit<infini::ops::ChunkGatedDeltaRule>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:438:        infinilm::execution::submit<infini::ops::Silu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3_next/qwen3_next_gated_deltanet.cpp:443:    infinilm::execution::submit<infini::ops::Mul>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:92:        infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:98:        infinilm::execution::submit<infini::ops::Softmax>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:103:        infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:140:            infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:146:            infinilm::execution::submit<infini::ops::Softmax>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:151:            infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:242:        infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:252:    infinilm::execution::submit<infini::ops::Add>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:287:        infinilm::execution::submit<infini::ops::Gelu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_vision.cpp:412:    infinilm::execution::submit<infini::ops::Take>(runtime, infinilm::execution::RecordingPolicy::DeviceOnly, infini::ops::Take::DefaultConfig(runtime.device().type()), contiguous_hidden_states, indices, gathered_hidden_states);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:125:    execution::submit<infini::ops::Mrope>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:145:        infinilm::execution::submit<infini::ops::Sum>(runtime, infinilm::execution::RecordingPolicy::DeviceOnly, infini::ops::Sum::DefaultConfig(runtime.device().type()), block, std::optional<std::vector<int64_t>>{std::vector<int64_t>(pooling_axes.begin(), pooling_axes.end())}, false, std::optional<infini::ops::DataType>{}, pooled);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:190:        infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:196:        infinilm::execution::submit<infini::ops::Softmax>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:201:        infinilm::execution::submit<infini::ops::Gemm>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:235:    infinilm::execution::submit<infini::ops::Take>(runtime, infinilm::execution::RecordingPolicy::DeviceOnly, infini::ops::Take::DefaultConfig(runtime.device().type()), flat_gate, indices, expanded_gate);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:393:            infinilm::execution::submit<infini::ops::Silu>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/videonsa/videonsa_attention.cpp:402:            infinilm::execution::submit<infini::ops::Sigmoid>("
+        }
+      }
+    ]
+  }
+]
+```
+
+Strict Controller State Machine Rules:
+- Turn 1 MUST output `"decision": "query"` with a complete `research_plan` (leading_hypothesis, candidate_category, target_metrics, falsification_condition) and 1 to 6 read-only `queries`.
+- You CANNOT submit `"decision": "propose"` until `research_plan.json` is recorded AND you have directly read every file you intend to edit via successful `read_ranges` calls in this round (the guard mechanically enforces trace-to-patch binding).
+- In `"evidence_citations"`, cite both profiler events and the exact `read_ranges` file:lines / query seq you observed.
+- If remaining query budget <= 2, you MUST output `"decision": "propose"` (or `"decision": "abort"` if no sound optimization is evidenced).
+
+Output ONLY a single valid ```json ... ``` block matching ONE of these two schemas:
+
+Schema A (request read-only queries):
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Hypothesis grounded strictly in raw profiler facts",
+    "candidate_category": "graph_capture | operator_fusion | memory_and_kv_cache | tensor_layout_copy | runtime_dispatch | python_dispatch | other_cpp",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "What evidence would disprove this hypothesis"
+  },
+  "queries": [
+    {"action": "read_ranges", "params": {"file": "csrc/...", "start_line": 1, "end_line": 150}}
+  ]
+}
+```
+
+Schema B (submit evidence-backed candidate patch):
+```json
+{
+  "decision": "propose",
+  "proposal": {
+    "hypothesis": "Concise bottleneck diagnosis tied to specific profiler numbers and verified source lines",
+    "target_hotspot": "file::symbol",
+    "evidence_citations": ["profiler event + count/ms", "q_seq#N file:line-range read via read_ranges"],
+    "falsification_condition": "Exact measurable condition that falsifies this hypothesis",
+    "expected_effect": "Expected quantitative direction on TTFT / TPOT / VRAM / launch count",
+    "patches": [
+      {
+        "file": "csrc/... or python/infinilm/...",
+        "search": "exact verbatim multi-line substring WITHOUT line numbers",
+        "replace": "exact replacement code"
+      }
+    ]
+  }
+}
+```

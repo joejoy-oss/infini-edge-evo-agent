@@ -1,0 +1,10 @@
+{
+  "leading_hypothesis": "The dominant CUDA time is spent in repeated gemvx kernels, accounting for 69.6% and 17.3% of profiled CUDA time across 1,696 launches. A verified source path that reduces redundant GEMV dispatches or fuses adjacent compatible linear operations could improve TPOT substantially while preserving FP16/BF16 numerical behavior.",
+  "candidate_category": "operator_fusion",
+  "target_metrics": [
+    "TPOT",
+    "TTFT",
+    "VRAM"
+  ],
+  "falsification_condition": "The hypothesis is falsified if gemvx maps only to unavoidable model-wide matrix operations with no repeated adjacent operations or dispatch overhead that can be removed within the allowed files and diff budget, or if source inspection shows no correctness-preserving fusion opportunity."
+}

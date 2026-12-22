@@ -1,0 +1,10 @@
+{
+  "leading_hypothesis": "Decode time is dominated by repeated GEMV launches, with the two dominant gemvx kernel families consuming 69.79% and 17.34% of CUDA time across 1,696 launches. A verified operator-level fusion or batched projection path in the Qwen3 linear and attention code could reduce launch count and TPOT while preserving FP16/BF16 numerical behavior.",
+  "candidate_category": "operator_fusion",
+  "target_metrics": [
+    "TPOT",
+    "TTFT",
+    "VRAM"
+  ],
+  "falsification_condition": "The hypothesis is falsified if Qwen3 decode projections already use a fused or batched operator, if no exported InfiniOps operator supports a semantically equivalent fusion, or if source inspection shows the dominant GEMV launches originate outside an editable Qwen3 projection path."
+}

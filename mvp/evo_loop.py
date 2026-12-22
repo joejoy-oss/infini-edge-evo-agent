@@ -134,8 +134,10 @@ def call_codex_readonly(model: str, prompt: str, out_reply: Path, out_log: Path,
             "--skip-git-repo-check",
             "--disable", "shell_tool",
             "--disable", "unified_exec",
+            "--disable", "unified_exec_tty",
             "--disable", "apps",
             "--disable", "browser_use",
+            "--disable", "sleep_tool",
             "-c", 'approval_policy="never"',
             "-c", 'model_reasoning_effort="high"',
             "-c", "mcp_servers.node_repl.enabled=false",
@@ -376,7 +378,8 @@ def build_autonomous_prompt(
 
     return f"""You are an autonomous LLM inference engine optimization researcher operating in CONTROLLER-CONSTRAINED ZERO-HINT LOOP mode (Round {round_idx}, Exploration Turn {turn_idx}).
 
-No human hints or pre-selected files are provided. Your working directory is an empty sandbox. You must autonomously inspect the pinned InfiniLM codebase strictly through the read-only query interface below, form a falsifiable hypothesis grounded in raw profiling facts, and produce a bounded, verifiable SEARCH/REPLACE patch.
+No human hints or pre-selected files are provided. Your working directory is an empty sandbox, and all local Codex tools (exec/shell/filesystem/browser/MCP) are HARD-DISABLED.
+CRITICAL PROTOCOL RULE: NEVER invoke any Codex built-in tool (do NOT call `exec`, shell, file, or MCP tools — any built-in tool invocation immediately aborts your turn as an isolation violation). Communicate with the controller EXCLUSIVELY by outputting a single ```json ... ``` block directly as your final message!
 
 Immutable Contract & Hard Red Lines:
 - Target: {contract['target']['model_id']} on {contract['target']['gpu_expected']} (SM {contract['target']['cuda_arch']}), dtype={contract['target']['dtype']}, cache_type={contract['target']['cache_type']}, enable_graph={contract['target']['enable_graph']}, batch_size={contract['target']['batch_size']}.
@@ -710,7 +713,8 @@ def main():
 
         try:
             # Multi-turn read-only exploration -> proposal (strict state machine, P0-4)
-            for turn_idx in range(1, 6):
+            max_turns = int(contract["agent"].get("max_explore_turns", 5))
+            for turn_idx in range(1, max_turns + 1):
                 if time.time() - t_round0 > max_explore_s and turn_idx > 1:
                     print(f"[evo_loop] Exploration time budget reached ({max_explore_s}s).", flush=True)
                     break

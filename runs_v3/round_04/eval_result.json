@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "verdict": "REJECT",
+  "reasons": [
+    "No valid proposal produced within budget ()"
+  ],
+  "correctness": {
+    "passed": false,
+    "errors": [
+      "No valid proposal"
+    ]
+  },
+  "scorecard": {}
+}

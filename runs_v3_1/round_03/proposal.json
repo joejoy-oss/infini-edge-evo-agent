@@ -1,0 +1,49 @@
+{
+  "round": 3,
+  "attempt": 1,
+  "model": "gpt-6.2-sol",
+  "autonomy_mode": "controller_constrained_zero_hint_loop",
+  "manual_intervention": false,
+  "patch_sha256": "98ceb8d4764c7199b4367fb782e23d588b18ee6f1573229b73117fe7609e615e",
+  "guard_stats": {
+    "unique_files": [
+      "csrc/models/qwen3/qwen3_attention.cpp"
+    ],
+    "unique_file_count": 1,
+    "diff_lines": 4,
+    "read_files_verified": [
+      "csrc/layers/linear/base_linear.hpp",
+      "csrc/layers/linear/fused_linear.cpp",
+      "csrc/layers/linear/linear.cpp",
+      "csrc/layers/mlp/mlp.cpp",
+      "csrc/models/qwen3/qwen3_attention.cpp",
+      "csrc/models/qwen3/qwen3_attention.hpp",
+      "third_party/InfiniCore/submodules/InfiniOps/src/native/cuda/ops/fused_qk_norm/kernel.cuh",
+      "third_party/InfiniCore/submodules/InfiniOps/src/native/cuda/ops/fused_qk_norm/kernel.h",
+      "third_party/InfiniCore/submodules/InfiniOps/src/native/cuda/ops/fused_qk_rms_norm/kernel.cuh",
+      "third_party/InfiniCore/submodules/InfiniOps/src/native/cuda/ops/fused_qk_rms_norm/kernel.h"
+    ],
+    "max_prior_similarity": 0.083,
+    "most_similar_round": 1
+  },
+  "spec": {
+    "hypothesis": "Qwen3 executes separate Q and K RMSNorm launches in the non-fused path, accounting for 912 RmsNorm CUDA launches and 4.007 ms, with 840 recurring norm-to-GEMV and GEMV-to-norm adjacent pairs. The verified FusedQkNorm and FusedQkRmsNorm CUDA kernels dispatch ReducedFloatTypes with FP32 accumulation, so enabling the existing fused path for the float16 target can remove the two per-layer normalization launches without lowering precision.",
+    "target_hotspot": "csrc/models/qwen3/qwen3_attention.cpp::Qwen3Attention::Qwen3Attention",
+    "evidence_citations": [
+      "Profiler: RmsNormKernel count=912, self_cuda_ms=4.007, 1.67% of CUDA time",
+      "Profiler: recurring GEMV↔FusedAddRmsNorm pairs count=840 each",
+      "q_seq#7 csrc/models/qwen3/qwen3_attention.cpp:117-120 shows separate q_norm_ and k_norm_ calls",
+      "q_seq#12 csrc/models/qwen3/qwen3_attention.cpp:219-264 shows existing FusedQkNorm and FusedQkRmsNorm submissions",
+      "q_seq#20-23 verified both CUDA fused kernels dispatch ReducedFloatTypes with FP32 accumulation"
+    ],
+    "falsification_condition": "The candidate is falsified if the float16 benchmark shows any frozen-oracle drift, either fused operator lacks an active NVIDIA implementation, or paired measurements show no reduction in normalization launches and no positive TPOT or TTFT improvement.",
+    "expected_effect": "For float16 Qwen3 attention with the existing head geometry, the fused path should replace separate Q and K RMSNorm launches with one fused launch per attention invocation, reducing normalization launch count and modestly improving TPOT and TTFT with negligible VRAM change.",
+    "patches": [
+      {
+        "file": "csrc/models/qwen3/qwen3_attention.cpp",
+        "search": "        use_fused_qk_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && !infini::ops::FusedQkNorm::active_implementation_indices(device_.type()).empty();\n#endif\n#if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n        use_fused_qk_rms_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && num_attention_heads_ == 16 && num_key_value_heads_ == 8 && !infini::ops::FusedQkRmsNorm::active_implementation_indices(device_.type()).empty();",
+        "replace": "        use_fused_qk_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && (dtype == infinilm::runtime::DataType::kFloat16 || dtype == infinilm::runtime::DataType::kBFloat16) && !infini::ops::FusedQkNorm::active_implementation_indices(device_.type()).empty();\n#endif\n#if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n        use_fused_qk_rms_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && (dtype == infinilm::runtime::DataType::kFloat16 || dtype == infinilm::runtime::DataType::kBFloat16) && num_attention_heads_ == 16 && num_key_value_heads_ == 8 && !infini::ops::FusedQkRmsNorm::active_implementation_indices(device_.type()).empty();"
+      }
+    ]
+  }
+}

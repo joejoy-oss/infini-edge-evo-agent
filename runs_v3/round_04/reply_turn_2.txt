@@ -1,0 +1,53 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "The decode path performs avoidable tensor-layout and KV-cache preparation work around static attention. The profiler shows 420 ReshapeAndCacheFlashKernel launches immediately followed by 420 CopyKernel launches, plus recurring rotary and normalization launches. Inspecting the static attention submission path may reveal a verified in-place or already-contiguous route that removes redundant copies without changing numerical precision.",
+    "candidate_category": "tensor_layout_copy",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "The inspected static-attention and normalization code requires the current copy and cache-preparation sequence for correctness or shape/layout compatibility, with no existing verified API that can replace it within the allowed files and diff budget."
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/attention/backends/static_attn.cpp",
+        "start_line": 100,
+        "end_line": 155
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/attention/backends/static_attn.cpp",
+        "start_line": 360,
+        "end_line": 465
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/attention/attention.cpp",
+        "start_line": 145,
+        "end_line": 235
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/normalization/rmsnorm.cpp",
+        "start_line": 1,
+        "end_line": 120
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/rotary_embedding/rope.cpp",
+        "start_line": 1,
+        "end_line": 220
+      }
+    }
+  ]
+}
+```

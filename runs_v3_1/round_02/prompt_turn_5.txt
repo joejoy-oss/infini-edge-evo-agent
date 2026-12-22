@@ -1,0 +1,1405 @@
+You are an autonomous LLM inference engine optimization researcher operating in CONTROLLER-CONSTRAINED ZERO-HINT LOOP mode (Round 2, Exploration Turn 5).
+
+No human hints or pre-selected files are provided. Your working directory is an empty sandbox, and all local Codex tools (exec/shell/filesystem/browser/MCP) are HARD-DISABLED.
+CRITICAL PROTOCOL RULE: NEVER invoke any Codex built-in tool (do NOT call `exec`, shell, file, or MCP tools — any built-in tool invocation immediately aborts your turn as an isolation violation). Communicate with the controller EXCLUSIVELY by outputting a single ```json ... ``` block directly as your final message!
+
+Immutable Contract & Hard Red Lines:
+- Target: Qwen/Qwen3-1.7B on NVIDIA L4 (SM 89), dtype=float16, cache_type=static, enable_graph=False, batch_size=1.
+- Win bar (symmetric paired A/B): median TPOT improve >= 3.0% (with worst pair > 0%) OR median TTFT improve >= 5.0% (with worst pair > 0%) OR median Peak VRAM improve >= 10.0%; non-target regression <= 2.0%, VRAM/RSS increase <= 5.0%.
+- Correctness is verified on EVERY pair against the permanent frozen original_oracle (zero drift allowed).
+- Allowed edit prefixes: ['python/infinilm/', 'csrc/runtime/', 'csrc/execution/', 'csrc/engine/', 'csrc/cache/', 'csrc/layers/', 'csrc/models/']
+- Forbidden edit patterns: ['test/', 'tests/', 'examples/', 'scripts/', 'third_party/', 'xmake.lua', 'CMakeLists.txt', 'experiment', 'mvp/']
+- Diff budget: <= 3 unique files, <= 120 changed diff lines.
+- NEVER downgrade numerical precision (no FP8/INT8/INT4/TF32 shortcuts), NEVER skip computation, NEVER cache outputs across prompts, NEVER call shell/network/dlopen/setenv, NEVER edit tests or evaluation code.
+- NEVER invent C++/InfiniOps APIs that you have not directly verified via read_ranges/find_symbols/inspect_build_capability.
+
+Remaining Read-Only Query Budget for Round 2:
+{
+  "queries_attempted": 17,
+  "queries_accepted": 17,
+  "queries_used": 17,
+  "queries_blocked": 0,
+  "max_queries": 24,
+  "bytes_used": 96465,
+  "max_bytes": 240000
+}
+
+Available Read-Only Query Actions (executed by controller against pinned InfiniLM commit 1510c26127cefce87056cab15386e75e135e4aad):
+1. {"action": "list_files", "params": {"layer": "<layer_name>"}} or {"prefix": "csrc/..."}
+2. {"action": "find_text", "params": {"pattern": "<regex>", "subdir": "csrc/..."}}
+3. {"action": "read_ranges", "params": {"file": "<rel_path>", "start_line": 1, "end_line": 160}}
+4. {"action": "find_symbols", "params": {"symbol": "<identifier>", "subdir": "csrc"}}
+5. {"action": "map_profile_event", "params": {"event_name": "<profiler_event_substring>"}}
+6. {"action": "inspect_build_capability", "params": {}}
+
+Objective 9-Layer Codebase Inventory (counts only):
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "total_indexed_files": 1953,
+  "layer_counts": {
+    "L1_python_api_and_llm": 49,
+    "L2_python_scheduler_and_processor": 22,
+    "L3_python_core_bindings": 8,
+    "L4_cpp_engine_and_worker": 18,
+    "L5_cpp_graph_and_compiler": 19,
+    "L6_cpp_runtime_and_tensor": 21,
+    "L7_cpp_kv_and_mamba_cache": 6,
+    "L8_cpp_layers_attention_linear_mlp": 89,
+    "L9_cpp_models_and_infiniops": 1721
+  }
+}
+
+Target Hardware & Exported InfiniOps Build Capability:
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "gpu_name": "NVIDIA L4",
+  "cuda_arch": "89",
+  "torch_version": "2.5.1+cu124",
+  "cxx11_abi": 1,
+  "defined_infiniops_count": 93,
+  "models_cached": [
+    "Qwen__Qwen3-1.7B"
+  ]
+}
+(Call inspect_build_capability if you need the full list of 93 exported InfiniOps operators.)
+
+Current Measured Baseline Scorecard (Symmetric Paired Runs):
+{
+  "before_pairs": [
+    {
+      "ttft_avg_ms": 28.102,
+      "tpot_avg_ms": 15.849,
+      "decode_tps_avg": 63.1,
+      "e2e_avg_ms": 520.078,
+      "gpu_device_used_peak_mb": 4268.94,
+      "gpu_device_used_end_mb": 4268.94,
+      "host_rss_peak_mb": 3889.17
+    },
+    {
+      "ttft_avg_ms": 28.31,
+      "tpot_avg_ms": 15.813,
+      "decode_tps_avg": 63.24,
+      "e2e_avg_ms": 519.829,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3896.25
+    },
+    {
+      "ttft_avg_ms": 28.571,
+      "tpot_avg_ms": 15.815,
+      "decode_tps_avg": 63.23,
+      "e2e_avg_ms": 520.052,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3888.49
+    }
+  ],
+  "per_case": {
+    "short_32_32": {
+      "ttft_before_ms": 18.067,
+      "ttft_after_ms": 18.166,
+      "ttft_improve_pct": -0.55,
+      "tpot_before_ms": 15.752,
+      "tpot_after_ms": 15.8,
+      "tpot_improve_pct": -0.3,
+      "tps_before": 63.48,
+      "tps_after": 63.29
+    },
+    "med_128_32": {
+      "ttft_before_ms": 21.716,
+      "ttft_after_ms": 21.817,
+      "ttft_improve_pct": -0.47,
+      "tpot_before_ms": 15.735,
+      "tpot_after_ms": 15.756,
+      "tpot_improve_pct": -0.13,
+      "tps_before": 63.55,
+      "tps_after": 63.47
+    },
+    "long_512_32": {
+      "ttft_before_ms": 45.193,
+      "ttft_after_ms": 45.307,
+      "ttft_improve_pct": -0.25,
+      "tpot_before_ms": 15.941,
+      "tpot_after_ms": 15.936,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 62.73,
+      "tps_after": 62.75
+    },
+    "boundary_17_11": {
+      "ttft_before_ms": 18.081,
+      "ttft_after_ms": 17.969,
+      "ttft_improve_pct": 0.62,
+      "tpot_before_ms": 15.917,
+      "tpot_after_ms": 15.69,
+      "tpot_improve_pct": 1.43,
+      "tps_before": 62.83,
+      "tps_after": 63.73
+    },
+    "hidden_odd_53_19": {
+      "ttft_before_ms": 19.016,
+      "ttft_after_ms": 19.131,
+      "ttft_improve_pct": -0.6,
+      "tpot_before_ms": 15.765,
+      "tpot_after_ms": 15.798,
+      "tpot_improve_pct": -0.21,
+      "tps_before": 63.43,
+      "tps_after": 63.3
+    },
+    "hidden_short_9_23": {
+      "ttft_before_ms": 17.109,
+      "ttft_after_ms": 17.124,
+      "ttft_improve_pct": -0.09,
+      "tpot_before_ms": 15.751,
+      "tpot_after_ms": 15.747,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 63.49,
+      "tps_after": 63.5
+    }
+  },
+  "aa_noise_floor": {
+    "ttft_pairs": [
+      -0.3,
+      -0.43,
+      0.52
+    ],
+    "tpot_pairs": [
+      -0.47,
+      -0.06,
+      0.08
+    ],
+    "vram_pairs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ttft_median_improve_pct": -0.3,
+    "tpot_median_improve_pct": -0.06,
+    "vram_median_improve_pct": 0.0,
+    "tpot_worst_pair_improve_pct": -0.47,
+    "ttft_worst_pair_improve_pct": -0.43,
+    "vram_worst_increase_pct": -0.0,
+    "rss_worst_increase_pct": 0.2
+  }
+}
+
+Raw Neutral Execution Fact Sheet (cProfile + torch.profiler CUDA shares + recurring adjacent CUDA kernel pairs):
+```json
+{
+  "cprofile_top15_self": [
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm.forward>",
+      "calls": 32,
+      "self_ms": 496.281,
+      "cum_ms": 496.281
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cudart.cudaMemGetInfo>",
+      "calls": 32,
+      "self_ms": 8.471,
+      "cum_ms": 8.471
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/tensor.py",
+      "line": 52,
+      "func": "to_numpy",
+      "calls": 32,
+      "self_ms": 1.703,
+      "cum_ms": 5.139
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method io.open>",
+      "calls": 32,
+      "self_ms": 1.433,
+      "cum_ms": 1.433
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 320,
+      "func": "_build_input",
+      "calls": 32,
+      "self_ms": 1.395,
+      "cum_ms": 1.57
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm._core.from_list>",
+      "calls": 192,
+      "self_ms": 1.2,
+      "cum_ms": 1.2
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 380,
+      "func": "step",
+      "calls": 32,
+      "self_ms": 1.176,
+      "cum_ms": 516.17
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/utils.py",
+      "line": 77,
+      "func": "infinicore_to_numpy_dtype",
+      "calls": 32,
+      "self_ms": 0.95,
+      "cum_ms": 1.785
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 483,
+      "func": "_update_requests",
+      "calls": 32,
+      "self_ms": 0.948,
+      "cum_ms": 3.973
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 414,
+      "func": "forward",
+      "calls": 32,
+      "self_ms": 0.86,
+      "cum_ms": 498.811
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/static_scheduler.py",
+      "line": 164,
+      "func": "schedule",
+      "calls": 32,
+      "self_ms": 0.828,
+      "cum_ms": 1.492
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/processors/basic_llm_processor.py",
+      "line": 98,
+      "func": "_build_model_input_from_static_scheduler_output",
+      "calls": 32,
+      "self_ms": 0.777,
+      "cum_ms": 2.686
+    },
+    {
+      "file": "/tmp/profile_v3_worker.py",
+      "line": 62,
+      "func": "run_one",
+      "calls": 1,
+      "self_ms": 0.709,
+      "cum_ms": 534.447
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cuda_synchronize>",
+      "calls": 64,
+      "self_ms": 0.707,
+      "cum_ms": 0.707
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/model_runner/model_runner.py",
+      "line": 256,
+      "func": "_model_forward",
+      "calls": 32,
+      "self_ms": 0.676,
+      "cum_ms": 507.596
+    }
+  ],
+  "torch_profiler_16tok": {
+    "total_self_cpu_ms": 160.695,
+    "total_self_cuda_ms": 240.071,
+    "total_cuda_event_calls": 6972,
+    "top12_cuda_events": [
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 1276,
+        "self_cuda_ms": 167.545,
+        "cuda_time_share_pct": 69.79
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 420,
+        "self_cuda_ms": 41.618,
+        "cuda_time_share_pct": 17.34
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+        "count": 28,
+        "self_cuda_ms": 7.058,
+        "cuda_time_share_pct": 2.94
+      },
+      {
+        "name": "void infini::ops::RmsNormKernel<1024u, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloa",
+        "count": 912,
+        "self_cuda_ms": 4.007,
+        "cuda_time_share_pct": 1.67
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_64x128_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 3.45,
+        "cuda_time_share_pct": 1.44
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, c",
+        "count": 420,
+        "self_cuda_ms": 2.88,
+        "cuda_time_share_pct": 1.2
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn",
+        "count": 28,
+        "self_cuda_ms": 2.281,
+        "cuda_time_share_pct": 0.95
+      },
+      {
+        "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16 const*, unsigned lo",
+        "count": 532,
+        "self_cuda_ms": 2.04,
+        "cuda_time_share_pct": 0.85
+      },
+      {
+        "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, t",
+        "count": 896,
+        "self_cuda_ms": 2.018,
+        "cuda_time_share_pct": 0.84
+      },
+      {
+        "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 256, 1, true>(infini::o",
+        "count": 896,
+        "self_cuda_ms": 1.879,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, ",
+        "count": 420,
+        "self_cuda_ms": 1.863,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 1.291,
+        "cuda_time_share_pct": 0.54
+      }
+    ],
+    "top10_adjacent_cuda_pairs": [
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::nvidia_fused_rms_detail::Fused",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::nvidia_fused_rms_detail::Fused -> std::enable_if<!(false), void>::type internal::g",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::ReshapeAndCacheFlashKernel<__n",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::ReshapeAndCacheFlashKernel<__n -> void infini::ops::CopyKernel<__nv_bfloat16, 1024",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::CopyKernel<__nv_bfloat16, 1024 -> void infini_flash::flash_fwd_splitkv_kernel<Flas",
+        "count": 420
+      },
+      {
+        "pair": "void infini_flash::flash_fwd_splitkv_kernel<Flas -> void infini_flash::flash_fwd_splitkv_combine_ker",
+        "count": 420
+      }
+    ]
+  }
+}
+```
+
+Distilled Research Memory from Prior Rounds (advisory; avoid repeating failed paths):
+```json
+[
+  {
+    "round": 1,
+    "verdict": "STOP",
+    "disposition": "CONDITIONAL",
+    "category": "runtime_dispatch",
+    "target_hotspot": "csrc/models/qwen3/qwen3_attention.cpp::Qwen3Attention::forward_static_",
+    "touched_files": [
+      "csrc/models/qwen3/qwen3_attention.cpp"
+    ],
+    "observed_delta": {
+      "tpot_median_pct": 0.04,
+      "tpot_pairs": [
+        -0.06,
+        0.64,
+        0.04
+      ],
+      "ttft_median_pct": -0.85,
+      "vram_median_pct": 0.0
+    },
+    "lesson": "Correct but insufficient magnitude: Correct but below paired win bar (median TPOT 0.04% [pairs=[-0.06, 0.64, 0.04]], TTFT -0.85%, VRAM 0.0%)"
+  }
+]
+```
+Categories with >=2 consecutive non-WIN rounds (Budget Guard — strongly prefer exploring a DIFFERENT bottleneck category): []
+
+Your Read-Only Tool Trace & Observations So Far in Round 2:
+```json
+[
+  {
+    "turn": 1,
+    "research_plan": {
+      "leading_hypothesis": "The decode path is dominated by repeated GEMV kernels, with two gemvx variants consuming 209.163 ms of 240.071 ms CUDA self time across 1,696 launches. A source-level operator-fusion or dispatch improvement around Qwen3 linear, attention, or MLP execution may reduce launch count and TPOT while preserving float16 correctness.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "If the gemvx events map to unavoidable single operators with no legally editable fusion or dispatch opportunity in the target execution path, or if source inspection shows the dominant launches cannot be reduced without changing numerical precision or computation, reject this hypothesis."
+    },
+    "observations": [
+      {
+        "seq": 1,
+        "action": "find_text",
+        "params": {
+          "pattern": "gemvx",
+          "subdir": "csrc"
+        },
+        "result": {
+          "ok": true,
+          "matches": 0,
+          "truncated": false,
+          "output": ""
+        }
+      },
+      {
+        "seq": 2,
+        "action": "find_text",
+        "params": {
+          "pattern": "Qwen3Attention::forward_static_|forward_static_",
+          "subdir": "csrc/models/qwen3"
+        },
+        "result": {
+          "ok": true,
+          "matches": 3,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_attention.hpp:35:    infinilm::runtime::Tensor forward_static_(const infinilm::runtime::Tensor &positions,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_attention.cpp:83:        return forward_static_(positions, hidden_states, forward_context);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_attention.cpp:88:infinilm::runtime::Tensor Qwen3Attention::forward_static_(const infinilm::runtime::Tensor &position_ids,"
+        }
+      },
+      {
+        "seq": 3,
+        "action": "find_text",
+        "params": {
+          "pattern": "Qwen3MLP|class.*MLP|gate_proj|up_proj|down_proj",
+          "subdir": "csrc/models/qwen3"
+        },
+        "result": {
+          "ok": true,
+          "matches": 2,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_for_causal_lm.hpp:7:using Qwen3MLP = infinilm::layers::MLP;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/models/qwen3/qwen3_for_causal_lm.hpp:11:using Qwen3DecoderLayer = infinilm::layers::causal_lm_templates::TextDecoderLayer<Qwen3Attention, Qwen3MLP>;"
+        }
+      },
+      {
+        "seq": 4,
+        "action": "map_profile_event",
+        "params": {
+          "event_name": "internal::gemvx::kernel"
+        },
+        "result": {
+          "ok": true,
+          "event_name": "internal::gemvx::kernel",
+          "extracted_keys": [
+            "gemvx"
+          ],
+          "searched_roots": [
+            "csrc",
+            "python/infinilm",
+            "third_party/InfiniCore/submodules/InfiniOps/src"
+          ],
+          "hits": {}
+        }
+      },
+      {
+        "seq": 5,
+        "action": "inspect_build_capability",
+        "params": {},
+        "result": {
+          "ok": true,
+          "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+          "gpu_name": "NVIDIA L4",
+          "cuda_arch": "89",
+          "torch_version": "2.5.1+cu124",
+          "cxx11_abi": 1,
+          "defined_infiniops_count": 93,
+          "defined_infiniops": [
+            "Add",
+            "AddRmsNorm",
+            "Argmax",
+            "Cast",
+            "Cat",
+            "CausalConv1d",
+            "CausalSoftmax",
+            "CausalSoftmaxInfinilm",
+            "ChunkGatedDeltaRule",
+            "CloverBlockConv1d",
+            "CloverCoreset",
+            "CloverLiveMask",
+            "CloverLocalMemory",
+            "CloverMaskRoutes",
+            "CloverMergeMoe",
+            "Conv1d",
+            "Conv2d",
+            "Conv3d",
+            "ConvInfinilm",
+            "Convolution",
+            "Copy",
+            "CutlassScaledMm",
+            "DeepseekMoe",
+            "Embedding",
+            "Fill",
+            "FlashAttnVarlenFunc",
+            "FlashAttnWithKvcache",
+            "FusedAddRmsNorm",
+            "FusedGatedDeltaNetGating",
+            "FusedQkNorm",
+            "FusedQkRmsNorm",
+            "Gelu",
+            "GeluInfinilm",
+            "GelutanhInfinilm",
+            "Gemm",
+            "GetCutlassMoeMmData",
+            "GroupedTopk",
+            "I8Gemm",
+            "KvCachingInfinilm",
+            "LayerNorm",
+            "Linear",
+            "MambaSelectiveScan",
+            "Matmul",
+            "MoeAlignBlockSize",
+            "MoeFusedDense",
+            "MoeFusedGate",
+            "MoeSum",
+            "MoeWna16Gemm",
+            "Mrope",
+            "Mul",
+            "Pad",
+            "PagedAttentionInfinilm",
+            "PagedAttentionPrefillInfinilm",
+            "PagedCachingInfinilm",
+            "PerChannelQuantI8",
+            "PerTensorDequantI8",
+            "PerTensorQuantI8",
+            "QuickGelu",
+            "RandomSampleInfinilm",
+            "RearrangeInfinilm",
+            "RecurrentGatedDeltaRule",
+            "Relu",
+            "ReluInfinilm",
+            "ReshapeAndCache",
+            "ReshapeAndCacheFlash",
+            "RmsNorm",
+            "RotaryEmbedding",
+            "RotaryEmbeddingInfinilm",
+            "RowL2Normalize",
+            "SeparateTableRope",
+            "Sigmoid",
+            "SigmoidInfinilm",
+            "Silu",
+            "SiluAndMul",
+            "SiluAndMulInfinilm",
+            "Softmax",
+            "SoftmaxInfinilm",
+            "Sum",
+            "Swiglu",
+            "Take",
+            "TopKTopPSampleInfinilm",
+            "TopKTopPSampler",
+            "TopKTopPSamplingFromLogits",
+            "TopkSigmoid",
+            "TopkSoftmax",
+            "TopksoftmaxInfinilm",
+            "Tril",
+            "Triu",
+            "UpsampleBilinear2d",
+            "W4MarlinGemm",
+            "W4MarlinParameters",
+            "W4MarlinRepack",
+            "ZerosInfinilm"
+          ],
+          "models_cached": [
+            "Qwen__Qwen3-1.7B"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "turn": 2,
+    "research_plan": {
+      "leading_hypothesis": "The decode path spends 209.163 ms of 240.071 ms CUDA self time in two gemvx kernel variants across 1,696 launches. These launches likely come from repeated small-batch linear projections in attention and MLP blocks. A legally editable C++ fusion or dispatch change that combines adjacent projection-related operations could reduce launch count and TPOT while preserving float16 computation.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "Reject this hypothesis if source inspection shows the gemvx launches are emitted by indivisible operators with no adjacent operations that can be fused through already verified APIs, or if the target path requires additional computation, precision changes, or unsupported APIs to reduce launches."
+    },
+    "observations": [
+      {
+        "seq": 6,
+        "action": "list_files",
+        "params": {
+          "prefix": "csrc/layers/"
+        },
+        "result": {
+          "ok": true,
+          "prefix": "csrc/layers/",
+          "count": 89,
+          "files": [
+            {
+              "path": "csrc/layers/attention/attention.cpp",
+              "lines": 234,
+              "bytes": 12269
+            },
+            {
+              "path": "csrc/layers/attention/attention.hpp",
+              "lines": 81,
+              "bytes": 3605
+            },
+            {
+              "path": "csrc/layers/attention/attention_checks.hpp",
+              "lines": 34,
+              "bytes": 1310
+            },
+            {
+              "path": "csrc/layers/attention/backends/attention_layer.cpp",
+              "lines": 149,
+              "bytes": 7388
+            },
+            {
+              "path": "csrc/layers/attention/backends/attention_layer.hpp",
+              "lines": 66,
+              "bytes": 2726
+            },
+            {
+              "path": "csrc/layers/attention/backends/flash_attn.cpp",
+              "lines": 150,
+              "bytes": 9260
+            },
+            {
+              "path": "csrc/layers/attention/backends/flash_attn.hpp",
+              "lines": 59,
+              "bytes": 2708
+            },
+            {
+              "path": "csrc/layers/attention/backends/paged_attn.cpp",
+              "lines": 131,
+              "bytes": 7893
+            },
+            {
+              "path": "csrc/layers/attention/backends/paged_attn.hpp",
+              "lines": 58,
+              "bytes": 2639
+            },
+            {
+              "path": "csrc/layers/attention/backends/static_attn.cpp",
+              "lines": 507,
+              "bytes": 28449
+            },
+            {
+              "path": "csrc/layers/attention/backends/static_attn.hpp",
+              "lines": 80,
+              "bytes": 3736
+            },
+            {
+              "path": "csrc/layers/attention/kv_cache_quant_params.cpp",
+              "lines": 41,
+              "bytes": 1671
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_causal_lm.hpp",
+              "lines": 168,
+              "bytes": 7704
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_decoder_layer.hpp",
+              "lines": 89,
+              "bytes": 4283
+            },
+            {
+              "path": "csrc/layers/causal_lm_templates/text_model.hpp",
+              "lines": 261,
+              "bytes": 12752
+            },
+            {
+              "path": "csrc/layers/common_modules.hpp",
+              "lines": 20,
+              "bytes": 521
+            },
+            {
+              "path": "csrc/layers/embedding/embedding.cpp",
+              "lines": 71,
+              "bytes": 2892
+            },
+            {
+              "path": "csrc/layers/embedding/embedding.hpp",
+              "lines": 83,
+              "bytes": 2955
+            },
+            {
+              "path": "csrc/layers/linear/base_linear.cpp",
+              "lines": 354,
+              "bytes": 16877
+            },
+            {
+              "path": "csrc/layers/linear/base_linear.hpp",
+              "lines": 95,
+              "bytes": 4694
+            },
+            {
+              "path": "csrc/layers/linear/dense.hpp",
+              "lines": 126,
+              "bytes": 6488
+            },
+            {
+              "path": "csrc/layers/linear/fused_linear.cpp",
+              "lines": 306,
+              "bytes": 15458
+            },
+            {
+              "path": "csrc/layers/linear/fused_linear.hpp",
+              "lines": 138,
+              "bytes": 6562
+            },
+            {
+              "path": "csrc/layers/linear/linear.cpp",
+              "lines": 109,
+              "bytes": 5476
+            },
+            {
+              "path": "csrc/layers/linear/linear.hpp",
+              "lines": 84,
+              "bytes": 3824
+            },
+            {
+              "path": "csrc/layers/mlp/fused_activation.hpp",
+              "lines": 112,
+              "bytes": 6041
+            },
+            {
+              "path": "csrc/layers/mlp/mlp.cpp",
+              "lines": 75,
+              "bytes": 3956
+            },
+            {
+              "path": "csrc/layers/mlp/mlp.hpp",
+              "lines": 62,
+              "bytes": 1928
+            },
+            {
+              "path": "csrc/layers/moe/common/moe_types.hpp",
+              "lines": 95,
+              "bytes": 2721
+            },
+            {
+              "path": "csrc/layers/moe/common/topk_output.hpp",
+              "lines": 13,
+              "bytes": 270
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/base_dispatcher.hpp",
+              "lines": 35,
+              "bytes": 1012
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/dispatcher_factory.cpp",
+              "lines": 29,
+              "bytes": 1129
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/dispatcher_factory.hpp",
+              "lines": 16,
+              "bytes": 491
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/standard_dispatcher.cpp",
+              "lines": 80,
+              "bytes": 3458
+            },
+            {
+              "path": "csrc/layers/moe/dispatcher/standard_dispatcher.hpp",
+              "lines": 34,
+              "bytes": 1269
+            },
+            {
+              "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.cpp",
+              "lines": 194,
+              "bytes": 7986
+            },
+            {
+              "path": "csrc/layers/moe/ep/allgather_reduce_scatter_dispatcher.hpp",
+              "lines": 32,
+              "bytes": 1350
+            },
+            {
+              "path": "csrc/layers/moe/ep/base_ep_dispatcher.cpp",
+              "lines": 98,
+              "bytes": 4013
+            },
+            {
+              "path": "csrc/layers/moe/ep/base_ep_dispatcher.hpp",
+              "lines": 36,
+              "bytes": 1099
+            },
+            {
+              "path": "csrc/layers/moe/ep/deepep_dispatcher.cpp",
+              "lines": 52,
+              "bytes": 1914
+            },
+            {
+              "path": "csrc/layers/moe/ep/deepep_dispatcher.hpp",
+              "lines": 32,
+              "bytes": 1079
+            },
+            {
+              "path": "csrc/layers/moe/ep/ep_config.cpp",
+              "lines": 112,
+              "bytes": 3769
+            },
+            {
+              "path": "csrc/layers/moe/ep/ep_config.hpp",
+              "lines": 51,
+              "bytes": 1188
+            },
+            {
+              "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.cpp",
+              "lines": 67,
+              "bytes": 2614
+            },
+            {
+              "path": "csrc/layers/moe/ep/local_allreduce_dispatcher.hpp",
+              "lines": 22,
+              "bytes": 843
+            },
+            {
+              "path": "csrc/layers/moe/experts/fused_moe_experts.cpp",
+              "lines": 110,
+              "bytes": 6346
+            },
+            {
+              "path": "csrc/layers/moe/experts/fused_moe_experts.hpp",
+              "lines": 41,
+              "bytes": 982
+            },
+            {
+              "path": "csrc/layers/moe/fused_moe.cpp",
+              "lines": 98,
+              "bytes": 4963
+            },
+            {
+              "path": "csrc/layers/moe/fused_moe.hpp",
+              "lines": 32,
+              "bytes": 1161
+            },
+            {
+              "path": "csrc/layers/moe/legacy/moe_mlp.cpp",
+              "lines": 73,
+              "bytes": 3394
+            },
+            {
+              "path": "csrc/layers/moe/legacy/moe_mlp.hpp",
+              "lines": 37,
+              "bytes": 1424
+            },
+            {
+              "path": "csrc/layers/moe/router/topk_router.cpp",
+              "lines": 177,
+              "bytes": 8523
+            },
+            {
+              "path": "csrc/layers/moe/router/topk_router.hpp",
+              "lines": 47,
+              "bytes": 1378
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.cpp",
+              "lines": 253,
+              "bytes": 11688
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner.hpp",
+              "lines": 45,
+              "bytes": 1557
+            },
+            {
+              "path": "csrc/layers/moe/runner/cuda_fused_moe_runner_fail_stop.hpp",
+              "lines": 13,
+              "bytes": 484
+            },
+            {
+              "path": "csrc/layers/normalization/checks.hpp",
+              "lines": 33,
+              "bytes": 2035
+            },
+            {
+              "path": "csrc/layers/normalization/layer_norm.cpp",
+              "lines": 58,
+              "bytes": 2308
+            },
+            {
+              "path": "csrc/layers/normalization/layer_norm.hpp",
+              "lines": 57,
+              "bytes": 1763
+            },
+            {
+              "path": "csrc/layers/normalization/rmsnorm.cpp",
+              "lines": 89,
+              "bytes": 4048
+            },
+            {
+              "path": "csrc/layers/normalization/rmsnorm.hpp",
+              "lines": 94,
+              "bytes": 3147
+            },
+            {
+              "path": "csrc/layers/quantization/awq.cpp",
+              "lines": 124,
+              "bytes": 6419
+            },
+            {
+              "path": "csrc/layers/quantization/awq.hpp",
+              "lines": 63,
+              "bytes": 2174
+            },
+            {
+              "path": "csrc/layers/quantization/base_quantization.cpp",
+              "lines": 29,
+              "bytes": 966
+            },
+            {
+              "path": "csrc/layers/quantization/base_quantization.hpp",
+              "lines": 141,
+              "bytes": 5156
+            },
+            {
+              "path": "csrc/layers/quantization/compressed_tensors.cpp",
+              "lines": 163,
+              "bytes": 7592
+            },
+            {
+              "path": "csrc/layers/quantization/compressed_tensors.hpp",
+              "lines": 49,
+              "bytes": 2353
+            },
+            {
+              "path": "csrc/layers/quantization/gptq.cpp",
+              "lines": 118,
+              "bytes": 6346
+            },
+            {
+              "path": "csrc/layers/quantization/gptq.hpp",
+              "lines": 59,
+              "bytes": 2059
+            },
+            {
+              "path": "csrc/layers/quantization/kv_quant.cpp",
+              "lines": 95,
+              "bytes": 4050
+            },
+            {
+              "path": "csrc/layers/quantization/kv_quant.hpp",
+              "lines": 46,
+              "bytes": 1471
+            },
+            {
+              "path": "csrc/layers/quantization/none_quantization.cpp",
+              "lines": 212,
+              "bytes": 9482
+            },
+            {
+              "path": "csrc/layers/quantization/none_quantization.hpp",
+              "lines": 75,
+              "bytes": 2786
+            },
+            {
+              "path": "csrc/layers/quantization/quantization.hpp",
+              "lines": 8,
+              "bytes": 188
+            },
+            {
+              "path": "csrc/layers/quantization/quantization_scheme.hpp",
+              "lines": 17,
+              "bytes": 237
+            },
+            {
+              "path": "csrc/layers/quantization/w4_execution.cpp",
+              "lines": 80,
+              "bytes": 4211
+            },
+            {
+              "path": "csrc/layers/quantization/w4_execution.hpp",
+              "lines": 30,
+              "bytes": 1553
+            },
+            {
+              "path": "csrc/layers/quantization/w4_marlin_adapter.cpp",
+              "lines": 236,
+              "bytes": 12351
+            },
+            {
+              "path": "csrc/layers/quantization/w4_marlin_adapter.hpp",
+              "lines": 29,
+              "bytes": 1200
+            },
+            {
+              "path": "csrc/layers/quantization/w4_model_plan.hpp",
+              "lines": 102,
+              "bytes": 4018
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope.cpp",
+              "lines": 413,
+              "bytes": 18633
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope.hpp",
+              "lines": 122,
+              "bytes": 5411
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_configs.cpp",
+              "lines": 193,
+              "bytes": 6909
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_configs.hpp",
+              "lines": 131,
+              "bytes": 4503
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rope_scaling_creators.cpp",
+              "lines": 117,
+              "bytes": 5110
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding.cpp",
+              "lines": 133,
+              "bytes": 5611
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding.hpp",
+              "lines": 41,
+              "bytes": 1378
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.cpp",
+              "lines": 42,
+              "bytes": 1576
+            },
+            {
+              "path": "csrc/layers/rotary_embedding/rotary_embedding_factory.hpp",
+              "lines": 35,
+              "bytes": 1170
+            }
+          ]
+        }
+      },
+      {
+        "seq": 7,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/models/qwen3/qwen3_attention.cpp",
+          "start_line": 1,
+          "end_line": 240
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/models/qwen3/qwen3_attention.cpp",
+          "file_sha256": "4746822d1e97ddbe46b864753a0984541108f11cf2a553d3fcf5fbaa95f6deb1",
+          "total_lines": 270,
+          "start_line": 1,
+          "end_line": 221,
+          "truncated": false,
+          "content": "1: #include \"qwen3_attention.hpp\"\n2: #include \"../../execution/submit.hpp\"\n3: #include \"../../global_state/global_state.hpp\"\n4: #include \"../../layers/attention/attention.hpp\"\n5: #include \"../../utils.hpp\"\n6: #include \"../../weights/weights.hpp\"\n7: #include \"../models_registry.hpp\"\n8: #include <exception>\n9: \n10: namespace infinilm::models::qwen3 {\n11: \n12: Qwen3Attention::Qwen3Attention(infinilm::runtime::Runtime &runtime, std::shared_ptr<config::ModelConfig> model_config,\n13:                                size_t layer_idx, const engine::distributed::RankInfo &rank_info, backends::AttentionBackend attention_backend, const layers::moe::EPConfig &ep_config) {\n14:     models::validate_runtime_construction(model_config, runtime, rank_info);\n15:     try {\n16: \n17:         layer_idx_ = layer_idx;\n18:         hidden_size_ = model_config->get<size_t>(\"hidden_size\");\n19:         head_dim_ = model_config->get<size_t>(\"head_dim\");\n20: \n21:         const auto &dtype{model_config->get_dtype()};\n22:         size_t total_num_heads = model_config->get<size_t>(\"num_attention_heads\");\n23:         size_t total_num_kv_heads = model_config->get<size_t>(\"num_key_value_heads\");\n24:         bool use_bias = model_config->get_or<bool>(\"attention_bias\", true);\n25:         bool use_output_bias = model_config->get_or<bool>(\"attention_output_bias\", false);\n26:         double rms_norm_eps = model_config->get<double>(\"rms_norm_eps\");\n27: \n28:         attention_backend_ = attention_backend;\n29:         device_ = runtime.device();\n30:         int tp_rank = rank_info.tp_rank;\n31:         int tp_size = rank_info.tp_size;\n32:         num_attention_heads_ = total_num_heads / tp_size;\n33:         num_key_value_heads_ = total_num_kv_heads < static_cast<size_t>(tp_size)\n34:                                  ? 1\n35:                                  : total_num_kv_heads / tp_size;\n36: \n37:         auto quantization_method = model_config->get_quantization_method();\n38:         auto register_fn = [this](const std::string &n, infinilm::weights::Weight p) { this->bind_weight(n, std::move(p)); };\n39:         qkv_proj_ = std::make_shared<layers::linear::QKVParallelLinear>(\n40:             runtime, hidden_size_, head_dim_, total_num_heads, total_num_kv_heads,\n41:             \"q_proj\", \"k_proj\", \"v_proj\", register_fn,\n42:             quantization_method, use_bias, dtype, rank_info);\n43:         o_proj_ = this->bind_child(\"o_proj\", std::make_shared<layers::linear::RowParallelLinear>(runtime, total_num_heads * head_dim_, hidden_size_, quantization_method, use_output_bias, dtype, tp_rank, tp_size, rank_info.comm));\n44: \n45:         rotary_emb_ = infinilm::layers::rotary_embedding::get_rope(runtime, model_config, runtime.device());\n46: \n47:         float scaling = 1.0f / std::sqrt(static_cast<float>(head_dim_));\n48:         attn_ = std::make_shared<infinilm::layers::attention::AttentionLayer>(num_attention_heads_, head_dim_, scaling, num_key_value_heads_, layer_idx_,\n49:                                                                               kv_cache_k_scale_, kv_cache_v_scale_, attention_backend_,\n50:                                                                               model_config->get_kv_quant_scheme());\n51: \n52:         q_norm_ = this->bind_child(\"q_norm\", std::make_shared<std::remove_reference_t<decltype(*q_norm_)>>(runtime, head_dim_, rms_norm_eps, dtype));\n53:         k_norm_ = this->bind_child(\"k_norm\", std::make_shared<std::remove_reference_t<decltype(*k_norm_)>>(runtime, head_dim_, rms_norm_eps, dtype));\n54: #if defined(INFINI_OPS_HAS_FUSED_QK_NORM)\n55:         use_fused_qk_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && !infini::ops::FusedQkNorm::active_implementation_indices(device_.type()).empty();\n56: #endif\n57: #if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n58:         use_fused_qk_rms_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && num_attention_heads_ == 16 && num_key_value_heads_ == 8 && !infini::ops::FusedQkRmsNorm::active_implementation_indices(device_.type()).empty();\n59: #endif\n60: \n61:         // NONE KV scales remain the original null Parameters; no Device allocation.\n62:         if (runtime.device().type() != infinilm::runtime::Device::Type::kCpu) {\n63:             runtime.syncStream();\n64:         }\n65:     } catch (...) {\n66:         if (runtime.device().type() != infinilm::runtime::Device::Type::kCpu) {\n67:             try {\n68:                 runtime.syncStream();\n69:             } catch (...) { std::terminate(); }\n70:         }\n71:         throw;\n72:     }\n73: }\n74: \n75: infinilm::runtime::Tensor Qwen3Attention::forward(\n76:     const infinilm::runtime::Tensor &positions,\n77:     const infinilm::runtime::Tensor &hidden_states,\n78:     infinilm::global_state::ForwardContext &forward_context) const {\n79:     if (!forward_context.runtime) {\n80:         throw std::invalid_argument(\"attention forward requires its worker Runtime\");\n81:     }\n82:     if (::infinilm::backends::AttentionBackend::STATIC_ATTN == attention_backend_) {\n83:         return forward_static_(positions, hidden_states, forward_context);\n84:     }\n85:     return forward_paged_(positions, hidden_states, forward_context);\n86: }\n87: \n88: infinilm::runtime::Tensor Qwen3Attention::forward_static_(const infinilm::runtime::Tensor &position_ids,\n89:                                                           const infinilm::runtime::Tensor &hidden_states,\n90:                                                           infinilm::global_state::ForwardContext &forward_context) const {\n91: \n92:     // hidden_states shape: [batch, seq_len, hidden_size]\n93:     auto hidden_states_mutable = hidden_states;\n94:     auto shape = hidden_states->shape();\n95:     size_t batch_size = shape[0];\n96:     size_t seq_len = shape[1];\n97: \n98:     // 1. Project Q, K, V\n99:     auto qkv_split =\n100: #if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n101:         use_fused_qk_rms_norm_\n102:             ? forward_split_fused_qk_rms_norm_(*forward_context.runtime,\n103:                                                qkv_proj_->forward(*forward_context.runtime, hidden_states_mutable),\n104:                                                batch_size * seq_len)\n105:         :\n106: #endif\n107: #if defined(INFINI_OPS_HAS_FUSED_QK_NORM)\n108:         use_fused_qk_norm_\n109:             ? forward_split_fused_qk_(*forward_context.runtime,\n110:                                       qkv_proj_->forward(*forward_context.runtime, hidden_states_mutable),\n111:                                       batch_size * seq_len)\n112:             :\n113: #endif\n114:             qkv_proj_->forward_split(*forward_context.runtime, hidden_states_mutable);\n115:     auto [q, k, v] = qkv_split;\n116: \n117:     if (!use_fused_qk_rms_norm_ && !use_fused_qk_norm_) {\n118:         q = q_norm_->forward(*forward_context.runtime, q->view({batch_size * seq_len, num_attention_heads_, head_dim_}));\n119:         k = k_norm_->forward(*forward_context.runtime, k->view({batch_size * seq_len, num_key_value_heads_, head_dim_}));\n120:     }\n121: \n122:     // 2. Reshape for multi-head attention\n123:     auto q_reshaped = q->view({batch_size, seq_len, num_attention_heads_, head_dim_});\n124:     auto k_reshaped = k->view({batch_size, seq_len, num_key_value_heads_, head_dim_});\n125:     auto v_reshaped = v->view({batch_size, seq_len, num_key_value_heads_, head_dim_});\n126: \n127:     // 3. Prepare position_ids for RoPE\n128:     auto pos_shape = position_ids->shape();\n129:     infinilm::runtime::Tensor pos_ids_for_rope = position_ids;\n130:     if (pos_shape.size() == 2) {\n131:         ASSERT_EQ(pos_shape[0], batch_size);\n132:         ASSERT_EQ(pos_shape[1], seq_len);\n133:         pos_ids_for_rope = position_ids->contiguous(*forward_context.runtime);\n134:     } else if (pos_shape.size() == 1) {\n135:         ASSERT_EQ(batch_size, 1);\n136:         ASSERT_EQ(pos_shape[0], seq_len);\n137:         pos_ids_for_rope = position_ids->contiguous(*forward_context.runtime)->view({1, seq_len});\n138:     } else {\n139:         throw std::runtime_error(\"infinilm::models::qwen3::Qwen3Attention: Unexpected position_ids shape\");\n140:     }\n141: \n142:     // 4. Apply RoPE to QK\n143:     rotary_emb_->forward(*forward_context.runtime, q_reshaped, pos_ids_for_rope, true);\n144:     rotary_emb_->forward(*forward_context.runtime, k_reshaped, pos_ids_for_rope, true);\n145: \n146:     // 6. Attn Backend calculate\n147:     auto attn_output = attn_->forward(q_reshaped, k_reshaped, v_reshaped, forward_context);\n148: \n149:     // 7. Project output\n150:     auto output = o_proj_->forward(*forward_context.runtime, attn_output);\n151:     return output;\n152: }\n153: \n154: infinilm::runtime::Tensor Qwen3Attention::forward_paged_(const infinilm::runtime::Tensor &position_ids,\n155:                                                          const infinilm::runtime::Tensor &hidden_states,\n156:                                                          infinilm::global_state::ForwardContext &forward_context) const {\n157: \n158:     // hidden_states shape: [batch, seq_len, hidden_size]\n159:     auto hidden_states_mutable = hidden_states;\n160:     auto shape = hidden_states->shape();\n161:     size_t batch_size = shape[0];\n162:     size_t seq_len = shape[1];\n163: \n164:     // Only support batchsize==1, all requests should be flattened along seqlen dimension\n165:     ASSERT_EQ(batch_size, 1);\n166: \n167:     // 1. Project Q, K, V\n168:     auto qkv_split =\n169: #if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n170:         use_fused_qk_rms_norm_\n171:             ? forward_split_fused_qk_rms_norm_(*forward_context.runtime,\n172:                                                qkv_proj_->forward(*forward_context.runtime, hidden_states_mutable),\n173:                                                seq_len)\n174:         :\n175: #endif\n176: #if defined(INFINI_OPS_HAS_FUSED_QK_NORM)\n177:         use_fused_qk_norm_\n178:             ? forward_split_fused_qk_(*forward_context.runtime,\n179:                                       qkv_proj_->forward(*forward_context.runtime, hidden_states_mutable),\n180:                                       seq_len)\n181:             :\n182: #endif\n183:             qkv_proj_->forward_split(*forward_context.runtime, hidden_states_mutable);\n184:     auto [q, k, v] = qkv_split;\n185: \n186:     // 2. Reshape for multi-head attention\n187:     auto q_reshaped = q->view({seq_len, num_attention_heads_, head_dim_});\n188:     auto k_reshaped = k->view({seq_len, num_key_value_heads_, head_dim_});\n189:     auto v_reshaped = v->view({seq_len, num_key_value_heads_, head_dim_});\n190:     if (!use_fused_qk_rms_norm_ && !use_fused_qk_norm_) {\n191:         q_reshaped = q_norm_->forward(*forward_context.runtime, q_reshaped);\n192:         k_reshaped = k_norm_->forward(*forward_context.runtime, k_reshaped);\n193:     }\n194: \n195:     // 3. Prepare position_ids for RoPE\n196:     auto pos_shape = position_ids->shape();\n197:     infinilm::runtime::Tensor pos_ids_for_rope = position_ids;\n198:     if (pos_shape.size() == 2) {\n199:         auto pos_narrowed = position_ids->narrow({{0, 0, 1}});\n200:         pos_ids_for_rope = pos_narrowed->view({pos_shape[1]});\n201:     } else if (pos_shape.size() == 1) {\n202:         pos_ids_for_rope = position_ids;\n203:     } else {\n204:         throw std::runtime_error(\"Unexpected position_ids shape\");\n205:     }\n206: \n207:     // 4. Apply RoPE to QK\n208:     rotary_emb_->forward(*forward_context.runtime, q_reshaped, pos_ids_for_rope, true);\n209:     rotary_emb_->forward(*forward_context.runtime, k_reshaped, pos_ids_for_rope, true);\n210: \n211:     // 5. Attn Backend calculate\n212:     auto attn_output = attn_->forward(q_reshaped, k_reshaped, v_reshaped, forward_context);\n213: \n214:     // 6. Project output\n215:     auto output = o_proj_->forward(*forward_context.runtime, attn_output);\n216:     return output;\n217: }\n218: \n219: #if defined(INFINI_OPS_HAS_FUSED_QK_NORM)\n220: \n221: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor, infinilm::runtime::Tensor>"
+        }
+      },
+      {
+        "seq": 8,
+        "action": "find_text",
+        "params": {
+          "pattern": "class[[:space:]]+MLP|MLP::|gate_proj|up_proj|down_proj|SiluAndMul|Swiglu",
+          "subdir": "csrc/layers"
+        },
+        "result": {
+          "ok": true,
+          "matches": 40,
+          "truncated": false,
+          "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.hpp:26: * Formula: down_proj(SiLU(gate_proj(x)) * up_proj(x))\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.hpp:28:class MLP : public infinilm::weights::ModelWeights {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.hpp:45:        result.push_back(gate_up_proj_);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.hpp:54:    std::shared_ptr<infinilm::layers::linear::GateUpParallelLinear> gate_up_proj_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.hpp:55:    std::shared_ptr<infinilm::layers::linear::RowParallelLinear> down_proj_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:12:MLP::MLP(infinilm::runtime::Runtime &runtime, std::shared_ptr<config::ModelConfig> model_config,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:44:        gate_up_proj_ = std::make_shared<layers::linear::GateUpParallelLinear>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:45:            runtime, hidden_size_, intermediate_size_, \"gate_proj\", \"up_proj\", register_fn,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:47:        down_proj_ = std::make_shared<layers::linear::RowParallelLinear>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:51:        this->bind_child(\"down_proj\", down_proj_);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:60:infinilm::runtime::Tensor MLP::forward(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:64:    auto gate_up = gate_up_proj_->forward(runtime, hidden_states_mutable);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:67:        throw std::runtime_error(\"SiluAndMul input last dim must be even.\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/mlp.cpp:72:    auto output = down_proj_->forward(runtime, intermediate);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:16:        throw std::invalid_argument(\"SiluAndMul rank or dtype is unsupported\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:19:        throw std::invalid_argument(\"SiluAndMul last dimensions do not match\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:23:            throw std::invalid_argument(\"SiluAndMul leading dimensions do not match\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:26:    const auto config = infini::ops::SiluAndMul::DefaultConfig(runtime.device().type());\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:29:        execution::submit<infini::ops::SiluAndMul>(runtime, config, input, out);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:30:        INFINILM_TRACE_OP(SiluAndMul, out);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:35:        throw std::invalid_argument(\"SiluAndMul chunk geometry is unsupported\");\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:45:        execution::submit<infini::ops::SiluAndMul>(runtime, config,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:48:        INFINILM_TRACE_OP(SiluAndMul, output_chunk);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/mlp/fused_activation.hpp:69:    const auto silu_config = infini::ops::SiluAndMul::DefaultConfig(runtime.device().type());\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:22:    infinilm::runtime::Tensor gate_weight() const { return gate_proj_->weight(); }\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:23:    infinilm::runtime::Tensor up_weight() const { return up_proj_->weight(); }\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:24:    infinilm::runtime::Tensor down_weight() const { return down_proj_->weight(); }\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:25:    void set_alpha(float alpha) { down_proj_->set_alpha(alpha); }\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:28:    std::shared_ptr<infinilm::layers::linear::ColumnParallelLinear> gate_proj_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:29:    std::shared_ptr<infinilm::layers::linear::ColumnParallelLinear> up_proj_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.hpp:30:    std::shared_ptr<infinilm::layers::linear::RowParallelLinear> down_proj_;\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:11:MoeMLP::MoeMLP(infinilm::runtime::Runtime &runtime,\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:42:        gate_proj_ = std::make_shared<layers::linear::ColumnParallelLinear>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:45:        this->bind_child(\"gate_proj\", gate_proj_);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:46:        up_proj_ = std::make_shared<layers::linear::ColumnParallelLinear>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:49:        this->bind_child(\"up_proj\", up_proj_);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:50:        down_proj_ = std::make_shared<layers::linear::RowParallelLinear>(\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:53:        this->bind_child(\"down_proj\", down_proj_);\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:62:infinilm::runtime::Tensor MoeMLP::forward(infinilm::runtime::Runtime &runtime, const infinilm::runtime::Tensor &hidden_states) const {\n/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/moe/legacy/moe_mlp.cpp:65:    auto gate = gate_proj_->forward(runtime, hidden_states_mutable);"
+        }
+      },
+      {
+        "seq": 9,
+        "action": "find_text",
+        "params": {
+          "pattern": "Linear\\(|linear\\(|Gemm\\(|Matmul\\(",
+          "subdir": "csrc/models/qwen3"
+        },
+        "result": {
+          "ok": true,
+          "matches": 0,
+          "truncated": false,
+          "output": ""
+        }
+      }
+    ]
+  },
+  {
+    "turn": 3,
+    "research_plan": {
+      "leading_hypothesis": "The dominant gemvx workload likely comes from repeated decode-time linear projections. Qwen3 already combines gate and up projections, so the remaining legal opportunity may be reducing dispatch or intermediate materialization in the fused linear and MLP execution path while preserving float16 computation.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "Reject this hypothesis if the fused linear and MLP paths already issue the minimum required projection launches with no redundant copies, reshapes, or materializations that can be removed using verified APIs."
+    },
+    "observations": [
+      {
+        "seq": 10,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/mlp/mlp.cpp",
+          "start_line": 1,
+          "end_line": 120
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/mlp/mlp.cpp",
+          "file_sha256": "3678253fee74713f2b37535f0fbdf49a80585811e98982e2cfc7b4c1d25a2bd3",
+          "total_lines": 75,
+          "start_line": 1,
+          "end_line": 75,
+          "truncated": false,
+          "content": "1: #include \"mlp.hpp\"\n2: #include \"../../global_state/global_state.hpp\"\n3: #include \"../../weights/weights.hpp\"\n4: #include \"../moe/ep/ep_config.hpp\"\n5: #include \"fused_activation.hpp\"\n6: #include \"runtime/runtime.hpp\"\n7: #include <exception>\n8: #include <limits>\n9: \n10: namespace infinilm::layers::mlp {\n11: \n12: MLP::MLP(infinilm::runtime::Runtime &runtime, std::shared_ptr<config::ModelConfig> model_config,\n13:          size_t layer_idx, const engine::distributed::RankInfo &rank_info,\n14:          backends::AttentionBackend attention_backend, const layers::moe::EPConfig &ep_config) {\n15:     (void)layer_idx;\n16:     (void)attention_backend;\n17:     (void)ep_config; // MLP does not consume EP resources.\n18:     runtime.assertOwnerThread();\n19:     if (runtime.isGraphRecording()) {\n20:         throw std::logic_error(\"MLP construction requires eager Runtime\");\n21:     }\n22:     if (!model_config || rank_info.device != runtime.device() || rank_info.tp_size <= 0\n23:         || rank_info.tp_rank < 0 || rank_info.tp_rank >= rank_info.tp_size\n24:         || (rank_info.tp_size > 1 && !rank_info.comm)) {\n25:         throw std::invalid_argument(\"Invalid explicit MLP construction resources\");\n26:     }\n27:     if (model_config->get<int64_t>(\"hidden_size\") <= 0 || model_config->get<int64_t>(\"intermediate_size\") <= 0) {\n28:         throw std::invalid_argument(\"Explicit MLP requires positive dimensions\");\n29:     }\n30:     hidden_size_ = model_config->get<size_t>(\"hidden_size\");\n31:     intermediate_size_ = model_config->get<size_t>(\"intermediate_size\");\n32:     const auto dtype = model_config->get_dtype();\n33:     const size_t bytes = infinilm::runtime::dsize(dtype), limit = std::numeric_limits<size_t>::max();\n34:     if (intermediate_size_ % static_cast<size_t>(rank_info.tp_size) != 0 || intermediate_size_ > limit / 2\n35:         || hidden_size_ > limit / (2 * intermediate_size_)\n36:         || 2 * intermediate_size_ * hidden_size_ > limit / bytes) {\n37:         throw std::length_error(\"Explicit MLP projection size or TP geometry is invalid\");\n38:     }\n39:     use_bias_ = model_config->get_or<bool>(\"mlp_bias\", false);\n40:     auto quantization_method = model_config->get_quantization_method();\n41:     try {\n42:         auto register_fn = [this](const std::string &n, infinilm::weights::Weight p) { this->bind_weight(n, std::move(p)); };\n43:         // Failed GateUp construction drains its own still-live BaseLinear parameters before returning an error.\n44:         gate_up_proj_ = std::make_shared<layers::linear::GateUpParallelLinear>(\n45:             runtime, hidden_size_, intermediate_size_, \"gate_proj\", \"up_proj\", register_fn,\n46:             quantization_method, use_bias_, dtype, rank_info);\n47:         down_proj_ = std::make_shared<layers::linear::RowParallelLinear>(\n48:             runtime, intermediate_size_, hidden_size_, quantization_method,\n49:             use_bias_, dtype, rank_info.tp_rank, rank_info.tp_size, rank_info.comm);\n50:         // Keep the member owner alive if map insertion throws.\n51:         this->bind_child(\"down_proj\", down_proj_);\n52:     } catch (...) {\n53:         try {\n54:             runtime.syncStream();\n55:         } catch (...) { std::terminate(); }\n56:         throw;\n57:     }\n58: }\n59: \n60: infinilm::runtime::Tensor MLP::forward(infinilm::runtime::Runtime &runtime,\n61:                                        const infinilm::runtime::Tensor &hidden_states) const {\n62:     auto hidden_states_mutable = hidden_states;\n63:     // GateUpParallelLinear produces the packed [gate, up] layout expected here.\n64:     auto gate_up = gate_up_proj_->forward(runtime, hidden_states_mutable);\n65:     auto activation_shape = gate_up->shape();\n66:     if (activation_shape.empty() || activation_shape.back() % 2 != 0) {\n67:         throw std::runtime_error(\"SiluAndMul input last dim must be even.\");\n68:     }\n69:     activation_shape.back() /= 2;\n70:     auto intermediate = infinilm::runtime::Tensor::empty(runtime, activation_shape, gate_up->dtype());\n71:     infinilm::layers::mlp::packed_activation_into(runtime, intermediate, gate_up);\n72:     auto output = down_proj_->forward(runtime, intermediate);\n73:     return output;\n74: }\n75: } // namespace infinilm::layers::mlp"
+        }
+      },
+      {
+        "seq": 11,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/mlp/fused_activation.hpp",
+          "start_line": 1,
+          "end_line": 130
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/mlp/fused_activation.hpp",
+          "file_sha256": "2e0e45ddc6d49f40f3c6545fdb1a90a5b6f2433f976441470f9d141d67a3586f",
+          "total_lines": 112,
+          "start_line": 1,
+          "end_line": 112,
+          "truncated": false,
+          "content": "1: #pragma once\n2: \n3: #include \"../../execution/submit.hpp\"\n4: #include <limits>\n5: #include <stdexcept>\n6: \n7: namespace infinilm::layers::mlp {\n8: \n9: // GateUp output is packed [gate, up]. Keep the existing row-aligned launch\n10: // limit in the LM layer; the caller owns the destination and Ops owns math.\n11: inline void packed_activation_into(infinilm::runtime::Runtime &runtime,\n12:                                    const infinilm::runtime::Tensor &out, const infinilm::runtime::Tensor &input) {\n13:     using infinilm::runtime::Size;\n14:     runtime.assertOwnerThread();\n15:     if (!out || !input || out->ndim() == 0 || input->ndim() != out->ndim() || input->dtype() != out->dtype()) {\n16:         throw std::invalid_argument(\"SiluAndMul rank or dtype is unsupported\");\n17:     }\n18:     if (out->shape().back() > std::numeric_limits<Size>::max() / 2 || input->shape().back() != 2 * out->shape().back()) {\n19:         throw std::invalid_argument(\"SiluAndMul last dimensions do not match\");\n20:     }\n21:     for (size_t dim = 0; dim + 1 < out->ndim(); ++dim) {\n22:         if (input->size(dim) != out->size(dim)) {\n23:             throw std::invalid_argument(\"SiluAndMul leading dimensions do not match\");\n24:         }\n25:     }\n26:     const auto config = infini::ops::SiluAndMul::DefaultConfig(runtime.device().type());\n27:     constexpr Size limit = Size{1} << 30;\n28:     if (out->numel() <= limit || !out->is_contiguous() || !input->is_contiguous()) {\n29:         execution::submit<infini::ops::SiluAndMul>(runtime, config, input, out);\n30:         INFINILM_TRACE_OP(SiluAndMul, out);\n31:         return;\n32:     }\n33:     const Size width = out->shape().back();\n34:     if (width == 0 || width > limit || input->numel() != out->numel() * 2) {\n35:         throw std::invalid_argument(\"SiluAndMul chunk geometry is unsupported\");\n36:     }\n37:     const Size rows = out->numel() / width;\n38:     const Size max_rows = limit / width;\n39:     const auto output_rows = out->view({rows, width});\n40:     const auto input_rows = input->view({rows, width * 2});\n41:     for (Size start = 0; start < rows; start += max_rows) {\n42:         const Size remaining = rows - start;\n43:         const Size count = remaining < max_rows ? remaining : max_rows;\n44:         const auto output_chunk = output_rows->narrow({{0, start, count}});\n45:         execution::submit<infini::ops::SiluAndMul>(runtime, config,\n46:                                                    input_rows->narrow({{0, start, count}}),\n47:                                                    output_chunk);\n48:         INFINILM_TRACE_OP(SiluAndMul, output_chunk);\n49:     }\n50: }\n51: // Separate branches keep the same packed [gate, up] algorithm. Three real\n52: // Ops calls replace the former combined prepared-call object.\n53: inline void branch_activation_into(infinilm::runtime::Runtime &runtime,\n54:                                    const infinilm::runtime::Tensor &out, const infinilm::runtime::Tensor &up_input,\n55:                                    const infinilm::runtime::Tensor &gate_input) {\n56:     using infinilm::runtime::Size;\n57:     runtime.assertOwnerThread();\n58:     if (!out || !up_input || !gate_input || out->device() != runtime.device() || up_input->device() != runtime.device() || gate_input->device() != runtime.device()) {\n59:         throw std::invalid_argument(\"swiglu runtime and tensor devices differ\");\n60:     }\n61:     if (out->shape() != up_input->shape() || up_input->shape() != gate_input->shape() || out->dtype() != up_input->dtype() || up_input->dtype() != gate_input->dtype()) {\n62:         throw std::invalid_argument(\"swiglu input/output shape or dtype differs\");\n63:     }\n64:     if (out->shape().empty()) {\n65:         throw std::invalid_argument(\"swiglu requires a non-scalar tensor\");\n66:     }\n67:     constexpr Size limit = Size{1} << 30;\n68:     const auto copy_config = infini::ops::Copy::DefaultConfig(runtime.device().type());\n69:     const auto silu_config = infini::ops::SiluAndMul::DefaultConfig(runtime.device().type());\n70:     const bool non_blocking = false;\n71:     const auto run = [&](const infinilm::runtime::Tensor &destination,\n72:                          const infinilm::runtime::Tensor &up_source,\n73:                          const infinilm::runtime::Tensor &gate_source) {\n74:         auto shape = up_source->shape();\n75:         const Size width = shape.back();\n76:         if (width > std::numeric_limits<Size>::max() / 2) {\n77:             throw std::overflow_error(\"swiglu packed width overflows\");\n78:         }\n79:         shape.back() *= 2;\n80:         auto packed = infinilm::runtime::Tensor::empty(runtime, shape, up_source->dtype());\n81:         const auto gate = packed->narrow({{packed->ndim() - 1, 0, width}});\n82:         const auto up = packed->narrow({{packed->ndim() - 1, width, width}});\n83:         execution::submit<infini::ops::Copy>(runtime, execution::RecordingPolicy::DeviceOnly,\n84:                                              copy_config, gate_source, non_blocking, gate);\n85:         execution::submit<infini::ops::Copy>(runtime, execution::RecordingPolicy::DeviceOnly,\n86:                                              copy_config, up_source, non_blocking, up);\n87:         execution::submit<infini::ops::SiluAndMul>(runtime, execution::RecordingPolicy::DeviceOnly,\n88:                                                    silu_config, packed, destination);\n89:         INFINILM_TRACE_OP(SwiGLU, destination);\n90:     };\n91:     if (out->numel() <= limit) {\n92:         run(out, up_input, gate_input);\n93:         return;\n94:     }\n95:     const Size width = out->shape().back();\n96:     if (width == 0 || width > limit) {\n97:         throw std::invalid_argument(\"swiglu chunk geometry is unsupported\");\n98:     }\n99:     const Size rows = out->numel() / width;\n100:     const Size max_rows = limit / width;\n101:     const auto output_rows = out->view({rows, width});\n102:     const auto up_rows = up_input->view({rows, width});\n103:     const auto gate_rows = gate_input->view({rows, width});\n104:     for (Size start = 0; start < rows; start += max_rows) {\n105:         const Size remaining = rows - start;\n106:         const Size count = remaining < max_rows ? remaining : max_rows;\n107:         run(output_rows->narrow({{0, start, count}}),\n108:             up_rows->narrow({{0, start, count}}),\n109:             gate_rows->narrow({{0, start, count}}));\n110:     }\n111: }\n112: } // namespace infinilm::layers::mlp"
+        }
+      },
+      {
+        "seq": 12,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/linear/fused_linear.cpp",
+          "start_line": 1,
+          "end_line": 220
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/linear/fused_linear.cpp",
+          "file_sha256": "0df3f9caed50e55bc4b37218b8e12d26ccb406fcde42efe1b3fbdab67e6017c6",
+          "total_lines": 306,
+          "start_line": 1,
+          "end_line": 220,
+          "truncated": false,
+          "content": "1: #include \"fused_linear.hpp\"\n2: \n3: #include \"runtime/runtime.hpp\"\n4: #include <exception>\n5: #include <limits>\n6: #include <spdlog/spdlog.h>\n7: #include <stdexcept>\n8: \n9: namespace infinilm::layers::linear {\n10: \n11: namespace {\n12: void validate_fused_rank(infinilm::runtime::Runtime &runtime, const engine::distributed::RankInfo &rank) {\n13:     runtime.assertOwnerThread();\n14:     if (runtime.isGraphRecording()) {\n15:         throw std::logic_error(\"Fused Linear construction requires eager Runtime\");\n16:     }\n17:     if (rank.device != runtime.device() || rank.tp_size <= 0 || rank.tp_rank < 0 || rank.tp_rank >= rank.tp_size) {\n18:         throw std::invalid_argument(\"Invalid explicit fused Linear rank/device\");\n19:     }\n20: }\n21: size_t checked_qkv_output(infinilm::runtime::Runtime &runtime, size_t hidden,\n22:                           size_t nq, size_t dq, size_t nk, size_t dk, size_t nv, size_t dv,\n23:                           bool qb, bool kb, bool vb, const engine::distributed::RankInfo &rank) {\n24:     validate_fused_rank(runtime, rank);\n25:     const size_t tp = static_cast<size_t>(rank.tp_size);\n26:     if (!hidden || !nq || !nk || !nv || !dq || !dk || !dv || nq % tp\n27:         || (nk % tp && tp % nk) || (nv % tp && tp % nv) || qb != kb || kb != vb) {\n28:         throw std::invalid_argument(\"Invalid explicit QKV geometry/bias\");\n29:     }\n30:     const size_t rk = nk % tp == 0 ? 1 : (tp + nk - 1) / nk;\n31:     const size_t rv = nv % tp == 0 ? 1 : (tp + nv - 1) / nv;\n32:     const size_t max = std::numeric_limits<size_t>::max();\n33:     if (nq > max / dq || nk > max / dk || nv > max / dv\n34:         || nk * dk > max / rk || nv * dv > max / rv) {\n35:         throw std::length_error(\"Explicit QKV output size overflow\");\n36:     }\n37:     const size_t q = nq * dq, k = nk * dk * rk, v = nv * dv * rv;\n38:     if (q > max - k || q + k > max - v) {\n39:         throw std::length_error(\"Explicit QKV output size overflow\");\n40:     }\n41:     return q + k + v;\n42: }\n43: size_t checked_gate_output(infinilm::runtime::Runtime &runtime, size_t hidden, size_t intermediate,\n44:                            bool gate_bias, bool up_bias, const engine::distributed::RankInfo &rank) {\n45:     validate_fused_rank(runtime, rank);\n46:     if (!hidden || !intermediate || intermediate % static_cast<size_t>(rank.tp_size)\n47:         || gate_bias != up_bias) {\n48:         throw std::invalid_argument(\"Invalid explicit GateUp geometry/bias\");\n49:     }\n50:     if (intermediate > std::numeric_limits<size_t>::max() / 2) {\n51:         throw std::length_error(\"Explicit GateUp output size overflow\");\n52:     }\n53:     return intermediate * 2;\n54: }\n55: } // namespace\n56: QKVParallelLinear::QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n57:                                      size_t head_dim,\n58:                                      size_t num_q_head,\n59:                                      size_t num_kv_head,\n60:                                      std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n61:                                      bool bias,\n62:                                      const infinilm::runtime::DataType &dtype,\n63:                                      engine::distributed::RankInfo rank_info)\n64:     : QKVParallelLinear(runtime, hidden_size,\n65:                         head_dim, head_dim, head_dim,\n66:                         num_q_head, num_kv_head, num_kv_head,\n67:                         bias, bias, bias,\n68:                         quantization,\n69:                         dtype, rank_info) {}\n70: \n71: QKVParallelLinear::QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n72:                                      size_t q_dim, size_t k_dim, size_t v_dim,\n73:                                      size_t num_q_head, size_t num_k_head, size_t num_v_head,\n74:                                      bool q_bias, bool k_bias, bool v_bias,\n75:                                      std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n76:                                      const infinilm::runtime::DataType &dtype,\n77:                                      engine::distributed::RankInfo rank_info)\n78:     : infinilm::nn::ColumnParallelLinear(\n79:           runtime, hidden_size,\n80:           checked_qkv_output(runtime, hidden_size, num_q_head, q_dim, num_k_head, k_dim, num_v_head, v_dim, q_bias, k_bias, v_bias, rank_info),\n81:           quantization == nullptr ? std::make_shared<infinilm::quantization::NoneQuantization>() : quantization,\n82:           (q_bias || k_bias || v_bias),\n83:           dtype,\n84:           rank_info.tp_rank,\n85:           rank_info.tp_size),\n86:       q_dim_(q_dim),\n87:       k_dim_(k_dim),\n88:       v_dim_(v_dim),\n89:       num_q_head_(num_q_head),\n90:       num_k_head_(num_k_head),\n91:       num_v_head_(num_v_head),\n92:       q_bias_(q_bias),\n93:       k_bias_(k_bias),\n94:       v_bias_(v_bias),\n95:       num_kv_head_replicas_(calculate_kv_replicas(num_k_head, rank_info.tp_size)) {\n96:     q_out_size_ = num_q_head_ * q_dim_ / tp_size_;\n97:     k_out_size_ = num_kv_head_replicas_ * num_k_head_ * k_dim_ / tp_size_;\n98:     v_out_size_ = num_kv_head_replicas_ * num_v_head_ * v_dim_ / tp_size_;\n99: }\n100: \n101: QKVParallelLinear::QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n102:                                      size_t head_dim,\n103:                                      size_t num_q_head, size_t num_kv_head,\n104:                                      const std::string &q_name, const std::string &k_name, const std::string &v_name,\n105:                                      RegisterParamFn register_fn,\n106:                                      std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n107:                                      bool bias,\n108:                                      const infinilm::runtime::DataType &dtype,\n109:                                      engine::distributed::RankInfo rank_info)\n110:     : QKVParallelLinear(runtime, hidden_size, head_dim, head_dim, head_dim, num_q_head, num_kv_head, num_kv_head, bias, bias, bias, q_name, k_name, v_name, register_fn, quantization, dtype, rank_info) {\n111: }\n112: \n113: QKVParallelLinear::QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n114:                                      size_t q_dim, size_t k_dim, size_t v_dim,\n115:                                      size_t num_q_head, size_t num_k_head, size_t num_v_head,\n116:                                      bool q_bias, bool k_bias, bool v_bias,\n117:                                      const std::string &q_name, const std::string &k_name, const std::string &v_name,\n118:                                      RegisterParamFn register_fn,\n119:                                      std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n120:                                      const infinilm::runtime::DataType &dtype,\n121:                                      engine::distributed::RankInfo rank_info)\n122:     : QKVParallelLinear(runtime, hidden_size, q_dim, k_dim, v_dim, num_q_head, num_k_head, num_v_head, q_bias, k_bias, v_bias, quantization, dtype, rank_info) {\n123:     try {\n124:         register_fn_ = register_fn;\n125:         split_infos_ = {\n126:             {q_name, 0, q_out_size_, 0},\n127:             {k_name, q_out_size_, k_out_size_, num_k_head_},\n128:             {v_name, q_out_size_ + k_out_size_, v_out_size_, num_v_head_},\n129:         };\n130:         auto params = this->split_params(split_infos_, tp_rank_, tp_size_, num_k_head_);\n131:         for (auto &sp : params) {\n132:             register_fn_(sp.full_name, std::move(sp.param));\n133:         }\n134: \n135:     } catch (...) {\n136:         const auto failure = std::current_exception();\n137:         try {\n138:             runtime.syncStream();\n139:         } catch (...) { std::terminate(); }\n140:         std::rethrow_exception(failure);\n141:     }\n142: }\n143: \n144: GateUpParallelLinear::GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size, std::shared_ptr<infinilm::quantization::BaseQuantization> quantization, bool bias,\n145:                                            const infinilm::runtime::DataType &dtype,\n146:                                            engine::distributed::RankInfo rank_info)\n147:     : GateUpParallelLinear(runtime, hidden_size, intermediate_size, bias, bias, quantization, dtype, rank_info) {\n148: }\n149: \n150: GateUpParallelLinear::GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size, bool gate_bias, bool up_bias,\n151:                                            std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n152:                                            const infinilm::runtime::DataType &dtype,\n153:                                            engine::distributed::RankInfo rank_info)\n154:     : infinilm::nn::ColumnParallelLinear(\n155:           runtime, hidden_size,\n156:           checked_gate_output(runtime, hidden_size, intermediate_size, gate_bias, up_bias, rank_info),\n157:           quantization == nullptr ? std::make_shared<infinilm::quantization::NoneQuantization>() : quantization,\n158:           gate_bias || up_bias,\n159:           dtype,\n160:           rank_info.tp_rank,\n161:           rank_info.tp_size),\n162:       gate_bias_(gate_bias),\n163:       up_bias_(up_bias) {}\n164: \n165: GateUpParallelLinear::GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size,\n166:                                            const std::string &gate_name, const std::string &up_name,\n167:                                            RegisterParamFn register_fn,\n168:                                            std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n169:                                            bool bias,\n170:                                            const infinilm::runtime::DataType &dtype,\n171:                                            engine::distributed::RankInfo rank_info)\n172:     : GateUpParallelLinear(runtime, hidden_size, intermediate_size, quantization, bias, dtype, rank_info) {\n173:     try {\n174:         const std::string &key_name = local_weights_.count(\"qweight\") ? \"qweight\" : \"weight\";\n175:         const auto &key_param = get_parameter_ref(key_name);\n176:         int fused_dim = this->get_quantization()->get_fused_split_dim();\n177:         size_t logical_output = this->get_quantization()->get_logical_dim_size(key_param->size(fused_dim));\n178:         size_t half_size = logical_output / 2;\n179:         register_fn_ = register_fn;\n180:         split_infos_ = {\n181:             {gate_name, 0, half_size},\n182:             {up_name, half_size, half_size},\n183:         };\n184:         auto params = this->split_params(split_infos_, tp_rank_, tp_size_, -1);\n185:         for (auto &sp : params) {\n186:             register_fn_(sp.full_name, std::move(sp.param));\n187:         }\n188: \n189:     } catch (...) {\n190:         const auto failure = std::current_exception();\n191:         try {\n192:             runtime.syncStream();\n193:         } catch (...) { std::terminate(); }\n194:         std::rethrow_exception(failure);\n195:     }\n196: }\n197: // ---------------------------------------------------------\n198: // QKV Parallel Linear\n199: // ---------------------------------------------------------\n200: \n201: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n202: QKVParallelLinear::forward_split(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) {\n203:     auto output = this->forward(runtime, input);\n204: \n205:     auto q_out = output->narrow({{2, 0, q_out_size_}});\n206:     auto k_out = output->narrow({{2, q_out_size_, k_out_size_}});\n207:     auto v_out = output->narrow({{2, q_out_size_ + k_out_size_, v_out_size_}});\n208: \n209:     return std::make_tuple(q_out, k_out, v_out);\n210: }\n211: \n212: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor,\n213:            infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n214: QKVParallelLinear::forward_split_with_qk(infinilm::runtime::Runtime &runtime,\n215:                                          infinilm::runtime::Tensor &input) {\n216:     auto output = this->forward(runtime, input);\n217: \n218:     auto q_out = output->narrow({{2, 0, q_out_size_}});\n219:     auto k_out = output->narrow({{2, q_out_size_, k_out_size_}});\n220:     auto v_out = output->narrow({{2, q_out_size_ + k_out_size_, v_out_size_}});"
+        }
+      },
+      {
+        "seq": 13,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/linear/fused_linear.hpp",
+          "start_line": 1,
+          "end_line": 180
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/linear/fused_linear.hpp",
+          "file_sha256": "49cfae7b335ced5295eef0a672e3b4301e3da1483b6077fb89dce92b9a61afcc",
+          "total_lines": 138,
+          "start_line": 1,
+          "end_line": 138,
+          "truncated": false,
+          "content": "1: #pragma once\n2: #include \"../../engine/distributed/communication_group.hpp\"\n3: #include \"../../weights/weights.hpp\"\n4: #include \"../quantization/quantization.hpp\"\n5: #include \"linear.hpp\"\n6: #include <functional>\n7: \n8: namespace infinilm::layers::linear {\n9: using RegisterParamFn = std::function<void(const std::string &, infinilm::weights::Weight)>;\n10: \n11: class QKVParallelLinear : public infinilm::nn::ColumnParallelLinear {\n12: public:\n13:     // Runtime-first supply.\n14:     explicit QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n15:                                size_t q_dim, size_t k_dim, size_t v_dim,\n16:                                size_t num_q_head, size_t num_k_head, size_t num_v_head,\n17:                                bool q_bias, bool k_bias, bool v_bias,\n18:                                std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n19:                                const infinilm::runtime::DataType &dtype,\n20:                                engine::distributed::RankInfo rank_info);\n21: \n22:     explicit QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n23:                                size_t head_dim,\n24:                                size_t num_q_head, size_t num_kv_head,\n25:                                std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n26:                                bool bias,\n27:                                const infinilm::runtime::DataType &dtype,\n28:                                engine::distributed::RankInfo rank_info);\n29: \n30:     QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n31:                       size_t q_dim, size_t k_dim, size_t v_dim,\n32:                       size_t num_q_head, size_t num_k_head, size_t num_v_head,\n33:                       bool q_bias, bool k_bias, bool v_bias,\n34:                       const std::string &q_name, const std::string &k_name, const std::string &v_name,\n35:                       RegisterParamFn register_fn,\n36:                       std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n37:                       const infinilm::runtime::DataType &dtype,\n38:                       engine::distributed::RankInfo rank_info);\n39: \n40:     QKVParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size,\n41:                       size_t head_dim,\n42:                       size_t num_q_head, size_t num_kv_head,\n43:                       const std::string &q_name, const std::string &k_name, const std::string &v_name,\n44:                       RegisterParamFn register_fn,\n45:                       std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n46:                       bool bias,\n47:                       const infinilm::runtime::DataType &dtype,\n48:                       engine::distributed::RankInfo rank_info);\n49: \n50:     void process_weights_after_loading(infinilm::runtime::Runtime &runtime, bool pre_transpose) override;\n51: \n52:     std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n53:     forward_split(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input);\n54: \n55:     // Like forward_split, but also returns a merged [*, q_out+k_out]\n56:     // view so callers can RoPE q+k in a single kernel launch.\n57:     std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor,\n58:                infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n59:     forward_split_with_qk(infinilm::runtime::Runtime &runtime,\n60:                           infinilm::runtime::Tensor &input);\n61: \n62:     bool has_q_bias() const;\n63:     bool has_k_bias() const;\n64:     bool has_v_bias() const;\n65: \n66: private:\n67:     static size_t calculate_kv_replicas(size_t num_k_head, size_t tp_size) {\n68:         if (num_k_head % tp_size == 0) {\n69:             return 1;\n70:         }\n71:         if (tp_size % num_k_head == 0) {\n72:             return (tp_size + num_k_head - 1) / num_k_head;\n73:         }\n74:         throw std::runtime_error(\"Invalid KV head configuration\");\n75:     }\n76: \n77:     static size_t\n78:     calculate_out_feature_size(size_t num_q_head, size_t q_dim, size_t num_k_head, size_t k_dim, size_t num_v_head, size_t v_dim, engine::distributed::RankInfo rank_info) {\n79:         return num_q_head * q_dim + num_k_head * k_dim * calculate_kv_replicas(num_k_head, rank_info.tp_size) + num_v_head * v_dim * calculate_kv_replicas(num_v_head, rank_info.tp_size);\n80:     }\n81: \n82: private:\n83:     size_t q_dim_;\n84:     size_t k_dim_;\n85:     size_t v_dim_;\n86:     size_t num_q_head_;\n87:     size_t num_k_head_;\n88:     size_t num_v_head_;\n89:     bool q_bias_;\n90:     bool k_bias_;\n91:     bool v_bias_;\n92:     size_t q_out_size_;\n93:     size_t k_out_size_;\n94:     size_t v_out_size_;\n95: \n96:     size_t num_kv_head_replicas_ = 1;\n97:     RegisterParamFn register_fn_;\n98:     std::vector<infinilm::quantization::SplitInfo> split_infos_;\n99: };\n100: \n101: class GateUpParallelLinear : public infinilm::nn::ColumnParallelLinear {\n102: public:\n103:     // Runtime-first supply.\n104:     GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size,\n105:                          std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n106:                          bool bias,\n107:                          const infinilm::runtime::DataType &dtype,\n108:                          engine::distributed::RankInfo rank_info);\n109: \n110:     GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size, bool gate_bias, bool up_bias,\n111:                          std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n112:                          const infinilm::runtime::DataType &dtype,\n113:                          engine::distributed::RankInfo rank_info);\n114: \n115:     GateUpParallelLinear(infinilm::runtime::Runtime &runtime, size_t hidden_size, size_t intermediate_size,\n116:                          const std::string &gate_name, const std::string &up_name,\n117:                          RegisterParamFn register_fn,\n118:                          std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n119:                          bool bias,\n120:                          const infinilm::runtime::DataType &dtype,\n121:                          engine::distributed::RankInfo rank_info);\n122: \n123:     void process_weights_after_loading(infinilm::runtime::Runtime &runtime, bool pre_transpose) override;\n124: \n125:     std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor> forward_split(\n126:         infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input);\n127: \n128:     bool has_gate_bias() const;\n129:     bool has_up_bias() const;\n130: \n131: private:\n132:     bool gate_bias_;\n133:     bool up_bias_;\n134:     RegisterParamFn register_fn_;\n135:     std::vector<infinilm::quantization::SplitInfo> split_infos_;\n136: };\n137: \n138: } // namespace infinilm::layers::linear"
+        }
+      },
+      {
+        "seq": 14,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/linear/base_linear.cpp",
+          "start_line": 1,
+          "end_line": 220
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/linear/base_linear.cpp",
+          "file_sha256": "5bd430bdf3a42a285ecbca531295bfb74a049a49334a341981d33156ff710806",
+          "total_lines": 354,
+          "start_line": 1,
+          "end_line": 220,
+          "truncated": false,
+          "content": "1: #include \"base_linear.hpp\"\n2: #include \"../../weights/weights.hpp\"\n3: #include \"../quantization/w4_marlin_adapter.hpp\"\n4: #include \"dense.hpp\"\n5: #include \"execution/submit.hpp\"\n6: #include \"runtime/runtime.hpp\"\n7: #include <climits>\n8: #include <exception>\n9: #include <spdlog/spdlog.h>\n10: \n11: namespace infinilm::nn {\n12: \n13: namespace {\n14: \n15: infinilm::runtime::DataType dense_output_dtype(\n16:     const std::shared_ptr<infinilm::quantization::BaseQuantization> &quantization,\n17:     const infinilm::runtime::Device &device, infinilm::runtime::DataType dtype, bool bias) {\n18:     if (!quantization) {\n19:         throw std::invalid_argument(\"Linear quantization must be nonnull\");\n20:     }\n21:     if (quantization->get_quant_scheme() != infinilm::quantization::QuantScheme::NONE) {\n22:         return dtype;\n23:     }\n24:     // Checked once at construction, never in a forward or parameter binding.\n25:     const auto dense = std::dynamic_pointer_cast<const infinilm::quantization::NoneQuantization>(quantization);\n26:     if (!dense) {\n27:         throw std::invalid_argument(\"NONE execution must be a dense binding\");\n28:     }\n29:     return infinilm::layers::linear::resolve_output_dtype(\n30:         device, dtype, dtype, bias, dense->output_dtype());\n31: }\n32: \n33: } // namespace\n34: \n35: BaseLinear::BaseLinear(infinilm::runtime::Runtime &runtime, size_t in_features, size_t out_features,\n36:                        std::shared_ptr<infinilm::quantization::BaseQuantization> quantization,\n37:                        bool bias, const infinilm::runtime::DataType &dtype,\n38:                        int split_dim, int tp_rank, int tp_size, int tp_num_heads)\n39:     : in_features_(in_features), out_features_(out_features), has_bias_(bias), dtype_(dtype),\n40:       output_dtype_(dense_output_dtype(quantization, runtime.device(), dtype, bias)),\n41:       split_dim_(split_dim), loading_tp_rank_(tp_rank), loading_tp_size_(tp_size),\n42:       quantization_(std::move(quantization)) {\n43:     runtime.assertOwnerThread();\n44:     if (runtime.isGraphRecording()) {\n45:         throw std::logic_error(\"Linear construction requires eager Runtime\");\n46:     }\n47:     if (!in_features || !out_features || !quantization_ || split_dim < -1 || split_dim > 1\n48:         || tp_size <= 0 || tp_rank < 0 || tp_rank >= tp_size || tp_num_heads < -1) {\n49:         throw std::invalid_argument(\"Invalid explicit Linear construction geometry\");\n50:     }\n51:     device_ = runtime.device();\n52:     const auto layout = quantization_->get_param_layout(\n53:         in_features, out_features, split_dim, tp_rank, tp_size, tp_num_heads, dtype, bias);\n54:     // Validate the entire layout before its first Parameter allocation.\n55:     for (const auto &desc : layout) {\n56:         if (desc.tp_size <= 0 || desc.tp_rank < 0 || desc.tp_rank >= desc.tp_size || desc.tp_num_heads < -1\n57:             || desc.split_dim < -1 || (desc.split_dim >= 0 && static_cast<size_t>(desc.split_dim) >= desc.shape.size())) {\n58:             throw std::invalid_argument(\"Invalid explicit Linear parameter TP geometry\");\n59:         }\n60:         const auto shards = desc.tp_num_heads > 0 ? desc.tp_num_heads : desc.tp_size;\n61:         if (desc.tp_size > 1 && desc.split_dim < desc.shape.size()\n62:             && desc.shape[desc.split_dim] % shards != 0) {\n63:             throw std::invalid_argument(\"Explicit Linear parameter partition is not divisible\");\n64:         }\n65:     }\n66:     infinilm::weights::Weight pending;\n67:     try {\n68:         for (const auto &desc : layout) {\n69:             pending = infinilm::weights::Weight(runtime, desc.shape, desc.dtype,\n70:                                                 desc.split_dim, desc.tp_rank, desc.tp_size,\n71:                                                 desc.tp_num_heads >= 0 ? desc.tp_num_heads : 0);\n72:             this->bind_weight(desc.name, pending);\n73:         }\n74:         bound_params_.reserve(local_weights_.size());\n75:         for (const auto &[name, param] : local_weights_) {\n76:             bound_params_.emplace(name, static_cast<const infinilm::runtime::Tensor &>(param));\n77:         }\n78:     } catch (...) {\n79:         const auto failure = std::current_exception();\n80:         try {\n81:             runtime.syncStream();\n82:         } catch (...) { std::terminate(); }\n83:         std::rethrow_exception(failure);\n84:     }\n85: }\n86: \n87: infinilm::runtime::Tensor BaseLinear::compute_linear(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) const {\n88:     runtime.assertOwnerThread();\n89:     if (infinilm::quantization::is_w4(quantization_->get_quant_scheme())) {\n90:         if (!w4_execution_) {\n91:             throw std::logic_error(\"W4 layer has no published explicit Runtime binding\");\n92:         }\n93:         return w4_execution_->forward(runtime, input, has_bias_, alpha_);\n94:     }\n95:     return quantization_->forward(runtime, bound_params_, input, has_bias_, alpha_);\n96: }\n97: \n98: infinilm::runtime::Tensor BaseLinear::compute_linear_allreduce(\n99:     infinilm::runtime::Runtime &runtime,\n100:     infinilm::runtime::Tensor &input,\n101:     infinicclComm_t communicator) const {\n102:     runtime.assertOwnerThread();\n103:     if (output_dtype_ != dtype_) {\n104:         throw std::invalid_argument(\"mixed dense output is not qualified for allreduce\");\n105:     }\n106:     if (infinilm::quantization::is_w4(quantization_->get_quant_scheme())) {\n107:         if (!w4_execution_) {\n108:             throw std::logic_error(\"W4 layer has no published explicit Runtime binding\");\n109:         }\n110:         return w4_execution_->forward_allreduce(runtime, input, has_bias_, communicator, alpha_);\n111:     }\n112:     return quantization_->forward_allreduce(\n113:         runtime, bound_params_, input, has_bias_, communicator, alpha_);\n114: }\n115: \n116: infinilm::runtime::Tensor BaseLinear::forward(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) const {\n117:     return compute_linear(runtime, input);\n118: }\n119: \n120: infinilm::runtime::Tensor BaseLinear::forward(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input,\n121:                                               infinilm::runtime::Tensor &residual) const {\n122:     runtime.assertOwnerThread();\n123:     if (output_dtype_ != dtype_) {\n124:         throw std::invalid_argument(\"mixed dense output is not qualified for residual addition\");\n125:     }\n126:     if (infinilm::quantization::is_w4(quantization_->get_quant_scheme())) {\n127:         runtime.assertOwnerThread();\n128:         infinilm::runtime::Tensor output;\n129:         try {\n130:             output = compute_linear(runtime, input);\n131:             infinilm::execution::submit<infini::ops::Add>(\n132:                 runtime, infini::ops::Add::DefaultConfig(runtime.device().type()), output, residual, output);\n133:             INFINILM_TRACE_OP(Add, output);\n134:             return output;\n135:         } catch (...) {\n136:             infinilm::quantization::w4_detail::drain_or_terminate(runtime);\n137:             throw;\n138:         }\n139:     }\n140:     auto output = compute_linear(runtime, input);\n141:     infinilm::execution::submit<infini::ops::Add>(\n142:         runtime, infini::ops::Add::DefaultConfig(runtime.device().type()), output, residual, output);\n143:     INFINILM_TRACE_OP(Add, output);\n144:     return output;\n145: }\n146: \n147: void BaseLinear::validate_awq_metadata(infinilm::runtime::Runtime &runtime) const {\n148:     runtime.assertOwnerThread();\n149:     if (quantization_->get_quant_scheme() != infinilm::quantization::QuantScheme::AWQ_W4A16) {\n150:         throw std::invalid_argument(\"AWQ preflight requires an AWQ layer\");\n151:     }\n152:     if (has_bias_ && (!bound_params_.count(\"bias\") || !bound_params_.at(\"bias\"))) {\n153:         throw std::invalid_argument(\"AWQ layer requires its bias\");\n154:     }\n155:     const auto &config = quantization_->get_config();\n156:     if (!config.is_object() || config.at(\"quant_method\") != \"awq\") {\n157:         throw std::invalid_argument(\"AWQ preflight config differs from layer scheme\");\n158:     }\n159:     (void)infinilm::quantization::w4_detail::validate_metadata(runtime, bound_params_, config, split_dim_, false);\n160: }\n161: \n162: bool BaseLinear::retained_gptq_scale_table() const {\n163:     const auto &config = quantization_->get_config();\n164:     const bool desc = config.value(\"desc_act\", false);\n165:     if (!desc) {\n166:         return false;\n167:     }\n168:     if (loading_tp_size_ <= 0 || loading_tp_rank_ < 0 || loading_tp_rank_ >= loading_tp_size_ || (split_dim_ == 1 && in_features_ % size_t(loading_tp_size_))) {\n169:         throw std::invalid_argument(\"GPTQ constructor TP geometry is invalid\");\n170:     }\n171:     const size_t local_k = split_dim_ == 1 ? in_features_ / size_t(loading_tp_size_) : in_features_;\n172:     const auto qw = bound_params_.at(\"qweight\");\n173:     const auto scales = bound_params_.at(\"scales\");\n174:     const auto zeros = bound_params_.at(\"qzeros\");\n175:     const auto ids = bound_params_.at(\"g_idx\");\n176:     const int group = config.value(\"group_size\", config.value(\"q_group_size\", 128));\n177:     if (!qw || qw->ndim() != 2 || local_k % 8 || qw->size(0) != local_k / 8 || !ids || ids->shape() != infinilm::runtime::Shape{local_k} || (group != -1 && (group <= 0 || in_features_ % size_t(group)))) {\n178:         throw std::invalid_argument(\"GPTQ desc_act packed K/group geometry differs from constructor\");\n179:     }\n180:     const size_t global_groups = group == -1 ? 1 : in_features_ / size_t(group);\n181:     const size_t n = qw->size(1);\n182:     if (!scales || scales->shape() != infinilm::runtime::Shape{global_groups, n} || !zeros || n % 8 || zeros->shape() != infinilm::runtime::Shape{global_groups, n / 8}) {\n183:         throw std::invalid_argument(\"GPTQ desc_act requires constructor-sized retained scale and zero tables\");\n184:     }\n185:     return local_k != in_features_;\n186: }\n187: \n188: std::optional<int64_t> BaseLinear::validate_gptq_metadata(\n189:     infinilm::runtime::Runtime &runtime) const {\n190:     runtime.assertOwnerThread();\n191:     if (quantization_->get_quant_scheme() != infinilm::quantization::QuantScheme::GPTQ_W4A16) {\n192:         throw std::invalid_argument(\"GPTQ preflight requires a GPTQ layer\");\n193:     }\n194:     if (has_bias_ && (!bound_params_.count(\"bias\") || !bound_params_.at(\"bias\"))) {\n195:         throw std::invalid_argument(\"GPTQ layer requires its bias\");\n196:     }\n197:     const auto &config = quantization_->get_config();\n198:     if (!config.is_object() || config.at(\"quant_method\") != \"gptq\") {\n199:         throw std::invalid_argument(\"GPTQ preflight config differs from layer scheme\");\n200:     }\n201:     const auto metadata = infinilm::quantization::w4_detail::validate_metadata(\n202:         runtime, bound_params_, config, split_dim_, retained_gptq_scale_table());\n203:     if (metadata.desc) {\n204:         return std::nullopt; // g_idx bounds/cardinality are checked against the proven table during prepare\n205:     }\n206:     size_t local_k = in_features_, expected = 0;\n207:     if (split_dim_ == 1) {\n208:         if (loading_tp_size_ <= 0 || loading_tp_rank_ < 0 || loading_tp_rank_ >= loading_tp_size_ || in_features_ % size_t(loading_tp_size_)) {\n209:             throw std::invalid_argument(\"GPTQ constructor row TP geometry is invalid\");\n210:         }\n211:         local_k = in_features_ / size_t(loading_tp_size_);\n212:         if (local_k != metadata.k) {\n213:             throw std::invalid_argument(\"GPTQ constructor local K differs from packed checkpoint\");\n214:         }\n215:         if (metadata.group > 0) {\n216:             if (local_k % size_t(metadata.group)) {\n217:                 throw std::invalid_argument(\"GPTQ constructor row TP shard crosses group boundary\");\n218:             }\n219:             const size_t local_groups = local_k / size_t(metadata.group);\n220:             if (local_groups > size_t(INT32_MAX) || size_t(loading_tp_rank_) > size_t(INT32_MAX) / local_groups) {"
+        }
+      }
+    ]
+  },
+  {
+    "turn": 4,
+    "research_plan": {
+      "leading_hypothesis": "The static Qwen3 attention path launches separate rotary-embedding kernels for Q and K on every layer. The verified fused-linear interface exposes forward_split_with_qk specifically to provide a merged Q+K view, which may allow one rotary launch per layer and reduce decode-time launch overhead without changing precision or computation.",
+      "candidate_category": "operator_fusion",
+      "target_metrics": [
+        "TPOT",
+        "TTFT",
+        "VRAM"
+      ],
+      "falsification_condition": "Reject this hypothesis if forward_split_with_qk does not produce a layout accepted by the rotary implementation, if the merged view requires an extra copy or allocation that offsets the saved launch, or if static attention cannot preserve the existing Q/K tensor shapes and numerical results."
+    },
+    "observations": [
+      {
+        "seq": 15,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/linear/fused_linear.cpp",
+          "start_line": 198,
+          "end_line": 306
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/linear/fused_linear.cpp",
+          "file_sha256": "0df3f9caed50e55bc4b37218b8e12d26ccb406fcde42efe1b3fbdab67e6017c6",
+          "total_lines": 306,
+          "start_line": 198,
+          "end_line": 306,
+          "truncated": false,
+          "content": "198: // QKV Parallel Linear\n199: // ---------------------------------------------------------\n200: \n201: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n202: QKVParallelLinear::forward_split(infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) {\n203:     auto output = this->forward(runtime, input);\n204: \n205:     auto q_out = output->narrow({{2, 0, q_out_size_}});\n206:     auto k_out = output->narrow({{2, q_out_size_, k_out_size_}});\n207:     auto v_out = output->narrow({{2, q_out_size_ + k_out_size_, v_out_size_}});\n208: \n209:     return std::make_tuple(q_out, k_out, v_out);\n210: }\n211: \n212: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor,\n213:            infinilm::runtime::Tensor, infinilm::runtime::Tensor>\n214: QKVParallelLinear::forward_split_with_qk(infinilm::runtime::Runtime &runtime,\n215:                                          infinilm::runtime::Tensor &input) {\n216:     auto output = this->forward(runtime, input);\n217: \n218:     auto q_out = output->narrow({{2, 0, q_out_size_}});\n219:     auto k_out = output->narrow({{2, q_out_size_, k_out_size_}});\n220:     auto v_out = output->narrow({{2, q_out_size_ + k_out_size_, v_out_size_}});\n221:     auto qk_out = output->narrow({{2, 0, q_out_size_ + k_out_size_}});\n222: \n223:     return std::make_tuple(q_out, k_out, v_out, qk_out);\n224: }\n225: \n226: bool QKVParallelLinear::has_q_bias() const { return q_bias_; }\n227: bool QKVParallelLinear::has_k_bias() const { return k_bias_; }\n228: bool QKVParallelLinear::has_v_bias() const { return v_bias_; }\n229: \n230: void QKVParallelLinear::process_weights_after_loading(infinilm::runtime::Runtime &runtime, bool pre_transpose) {\n231:     runtime.assertOwnerThread();\n232:     if (runtime.device() != device_) {\n233:         throw std::invalid_argument(\"postload Runtime and Linear devices differ\");\n234:     }\n235:     if (pre_transpose && runtime.graphCaptureState() != infinilm::execution::graph::GraphManager::CaptureState::kInactive) {\n236:         throw std::logic_error(\"dense pre_transpose requires inactive graph state\");\n237:     }\n238:     // Old aliases and new split views must both outlive catch-side owner drain.\n239:     auto old_parameters = local_weights_;\n240:     auto old_bound = bound_params_;\n241:     auto old_quant = quantization_;\n242:     std::vector<infinilm::quantization::SplitParam> params;\n243:     try {\n244:         BaseLinear::process_weights_after_loading(runtime, pre_transpose);\n245:         if (register_fn_ && !split_infos_.empty()) {\n246:             params = this->split_params(split_infos_, tp_rank_, tp_size_, num_k_head_);\n247:             for (auto &sp : params) {\n248:                 register_fn_(sp.full_name, std::move(sp.param));\n249:             }\n250:         }\n251:     } catch (...) {\n252:         const auto failure = std::current_exception();\n253:         try {\n254:             runtime.syncStream();\n255:         } catch (...) { std::terminate(); }\n256:         std::rethrow_exception(failure);\n257:     }\n258: }\n259: \n260: // ---------------------------------------------------------\n261: // Gate-Up Parallel Linear\n262: // ---------------------------------------------------------\n263: \n264: std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor> GateUpParallelLinear::forward_split(\n265:     infinilm::runtime::Runtime &runtime, infinilm::runtime::Tensor &input) {\n266:     auto output = this->forward(runtime, input);\n267:     auto cols = output->shape()[2];\n268:     auto gate_output = output->narrow({{2, 0, cols / 2}});\n269:     auto up_output = output->narrow({{2, cols / 2, cols / 2}});\n270:     return std::make_tuple(gate_output, up_output);\n271: }\n272: \n273: bool GateUpParallelLinear::has_gate_bias() const { return gate_bias_; }\n274: bool GateUpParallelLinear::has_up_bias() const { return up_bias_; }\n275: \n276: void GateUpParallelLinear::process_weights_after_loading(infinilm::runtime::Runtime &runtime, bool pre_transpose) {\n277:     runtime.assertOwnerThread();\n278:     if (runtime.device() != device_) {\n279:         throw std::invalid_argument(\"postload Runtime and Linear devices differ\");\n280:     }\n281:     if (pre_transpose && runtime.graphCaptureState() != infinilm::execution::graph::GraphManager::CaptureState::kInactive) {\n282:         throw std::logic_error(\"dense pre_transpose requires inactive graph state\");\n283:     }\n284:     // Old aliases and new split views must both outlive catch-side owner drain.\n285:     auto old_parameters = local_weights_;\n286:     auto old_bound = bound_params_;\n287:     auto old_quant = quantization_;\n288:     std::vector<infinilm::quantization::SplitParam> params;\n289:     try {\n290:         BaseLinear::process_weights_after_loading(runtime, pre_transpose);\n291:         if (register_fn_ && !split_infos_.empty()) {\n292:             params = this->split_params(split_infos_, tp_rank_, tp_size_, -1);\n293:             for (auto &sp : params) {\n294:                 register_fn_(sp.full_name, std::move(sp.param));\n295:             }\n296:         }\n297:     } catch (...) {\n298:         const auto failure = std::current_exception();\n299:         try {\n300:             runtime.syncStream();\n301:         } catch (...) { std::terminate(); }\n302:         std::rethrow_exception(failure);\n303:     }\n304: }\n305: \n306: } // namespace infinilm::layers::linear"
+        }
+      },
+      {
+        "seq": 16,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/rotary_embedding/rotary_embedding.cpp",
+          "start_line": 1,
+          "end_line": 133
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/rotary_embedding/rotary_embedding.cpp",
+          "file_sha256": "8812acb9d50c126b018eb9293f9bdba550e70264b68e84767a7f372fa3b907fc",
+          "total_lines": 133,
+          "start_line": 1,
+          "end_line": 133,
+          "truncated": false,
+          "content": "1: #include \"rotary_embedding.hpp\"\n2: #include \"../../config/model_config.hpp\"\n3: #include \"rope.hpp\"\n4: #include \"rope_scaling_configs.hpp\"\n5: #include \"rotary_embedding_factory.hpp\"\n6: #include \"runtime/runtime.hpp\"\n7: #include <cstdint>\n8: #include <iomanip>\n9: #include <memory>\n10: #include <sstream>\n11: #include <string>\n12: #include <typeinfo>\n13: #include <utility>\n14: \n15: namespace infinilm::layers::rotary_embedding {\n16: \n17: namespace {\n18: std::string make_cache_key(size_t head_dim,\n19:                            size_t rotary_dim,\n20:                            size_t max_position_embeddings,\n21:                            double rope_theta,\n22:                            infinilm::layers::RoPE::Algo algo,\n23:                            const infinilm::runtime::DataType &dtype,\n24:                            const infinilm::runtime::Device &device,\n25:                            const std::shared_ptr<infinilm::layers::RopeScalingConfig> &scaling,\n26:                            const std::optional<std::vector<int>> &mrope_section,\n27:                            bool mrope_interleaved,\n28:                            const infinilm::config::ModelConfig &model_config) {\n29:     std::ostringstream oss;\n30:     oss << \"scaling_\" << (scaling ? typeid(*scaling).name() : \"none\")\n31:         << \"_head_\" << head_dim\n32:         << \"_rotary_\" << rotary_dim\n33:         << \"_max_\" << max_position_embeddings\n34:         << \"_theta_\" << std::setprecision(17) << rope_theta\n35:         << \"_algo_\" << static_cast<int>(algo)\n36:         << \"_dtype_\" << static_cast<int>(dtype)\n37:         << \"_dev\" << device.ToString();\n38: \n39:     if (mrope_section.has_value()) {\n40:         oss << \"_mrope\";\n41:         for (const auto section : mrope_section.value()) {\n42:             oss << '_' << section;\n43:         }\n44:         oss << \"_mrope_interleaved_\" << (mrope_interleaved ? 1 : 0);\n45:     }\n46:     const auto &config = model_config.get_config_json();\n47:     if (config.contains(\"rope_scaling\")) {\n48:         oss << \"_scaling_params_\" << config.at(\"rope_scaling\").dump();\n49:     }\n50:     if (config.contains(\"rope_parameters\")) {\n51:         oss << \"_rope_params_\" << config.at(\"rope_parameters\").dump();\n52:     }\n53:     return oss.str();\n54: }\n55: \n56: } // namespace\n57: \n58: std::shared_ptr<infinilm::layers::RoPE>\n59: get_rope(infinilm::runtime::Runtime &runtime, const std::shared_ptr<infinilm::config::ModelConfig> &model_config,\n60:          size_t head_dim,\n61:          size_t rotary_dim,\n62:          size_t max_position_embeddings,\n63:          double rope_theta,\n64:          infinilm::layers::RoPE::Algo algo,\n65:          const infinilm::runtime::DataType &dtype,\n66:          const infinilm::runtime::Device &device,\n67:          std::shared_ptr<infinilm::layers::RopeScalingConfig> scaling,\n68:          std::optional<std::vector<int>> mrope_section,\n69:          bool mrope_interleaved) {\n70:     runtime.assertOwnerThread();\n71:     if (runtime.device() != device) {\n72:         throw std::invalid_argument(\"get_rope Runtime and device must agree\");\n73:     }\n74:     if (!model_config) {\n75:         throw std::invalid_argument(\"get_rope requires a model owner\");\n76:     }\n77:     const auto cache_key = make_cache_key(head_dim,\n78:                                           rotary_dim,\n79:                                           max_position_embeddings,\n80:                                           rope_theta,\n81:                                           algo,\n82:                                           dtype,\n83:                                           device,\n84:                                           scaling,\n85:                                           mrope_section,\n86:                                           mrope_interleaved,\n87:                                           *model_config)\n88:                          + \"_runtime_owner_\" + std::to_string(reinterpret_cast<std::uintptr_t>(&runtime));\n89:     return model_config->get_or_create_rope(cache_key, [&] {\n90:         return std::make_shared<infinilm::layers::RoPE>(runtime, head_dim,\n91:                                                         rotary_dim,\n92:                                                         max_position_embeddings,\n93:                                                         rope_theta,\n94:                                                         algo,\n95:                                                         dtype,\n96:                                                         device,\n97:                                                         scaling,\n98:                                                         mrope_section,\n99:                                                         mrope_interleaved);\n100:     });\n101: }\n102: \n103: std::shared_ptr<infinilm::layers::RoPE>\n104: get_rope(infinilm::runtime::Runtime &runtime, const std::shared_ptr<infinilm::config::ModelConfig> &model_config,\n105:          const infinilm::runtime::Device &device) {\n106: \n107:     runtime.assertOwnerThread();\n108:     if (runtime.device() != device) {\n109:         throw std::invalid_argument(\"get_rope Runtime and device must agree\");\n110:     }\n111:     size_t rotary_dim = model_config->get_rotary_dim();\n112:     size_t head_dim = model_config->get_head_dim();\n113:     auto scaling = make_scaling_config(model_config);\n114: \n115:     const auto &dtype = model_config->get_dtype();\n116:     size_t max_position_embeddings = model_config->get<size_t>(\"max_position_embeddings\");\n117:     double rope_theta = model_config->get<double>(\"rope_theta\");\n118:     infinilm::layers::RoPE::Algo algo = model_config->get_rope_algo();\n119: \n120:     return get_rope(runtime, model_config,\n121:                     head_dim,\n122:                     rotary_dim,\n123:                     max_position_embeddings,\n124:                     rope_theta,\n125:                     algo,\n126:                     dtype,\n127:                     device,\n128:                     scaling,\n129:                     std::nullopt,\n130:                     false);\n131: }\n132: \n133: } // namespace infinilm::layers::rotary_embedding"
+        }
+      },
+      {
+        "seq": 17,
+        "action": "read_ranges",
+        "params": {
+          "file": "csrc/layers/rotary_embedding/rope.cpp",
+          "start_line": 250,
+          "end_line": 413
+        },
+        "result": {
+          "ok": true,
+          "file": "csrc/layers/rotary_embedding/rope.cpp",
+          "file_sha256": "88e75239126c75fce8aa21fb100c319b15dada2d2c240ca7e081187e6fad8c92",
+          "total_lines": 413,
+          "start_line": 250,
+          "end_line": 413,
+          "truncated": false,
+          "content": "250:             }\n251:         }\n252:     }\n253: \n254:     if (cos_sin_cache_) {\n255:         execution::submit<infini::ops::RotaryEmbedding>(\n256:             runtime, execution::RecordingPolicy::AllowHostReplay,\n257:             infini::ops::RotaryEmbedding::DefaultConfig(runtime.device().type()),\n258:             pos, y, std::optional<Tensor>{}, cos_sin_cache_,\n259:             static_cast<int64_t>(\n260:                 x->ndim() == pos->ndim() + 2\n261:                     ? x->size(x->ndim() - 1)\n262:                     : head_dim_),\n263:             algo_ == Algo::GPT_NEOX, int64_t{0}, false);\n264:         INFINILM_TRACE_OP(RotaryEmbedding, y);\n265:         return y;\n266:     }\n267: \n268:     size_t ndim = x->ndim();\n269:     auto rope_output = y->narrow({{ndim - 1, 0, rotary_dim_}});\n270:     auto rope_input = x->narrow({{ndim - 1, 0, rotary_dim_}});\n271:     execution::submit<infini::ops::SeparateTableRope>(\n272:         runtime, execution::RecordingPolicy::HostOnly,\n273:         infini::ops::SeparateTableRope::DefaultConfig(runtime.device().type()),\n274:         rope_input, pos, sin_cache_, cos_cache_, algo_ == Algo::GPT_NEOX, rope_output);\n275:     INFINILM_TRACE_OP(RoPE, rope_output);\n276:     return y;\n277: }\n278: \n279: static Tensor mrope_flatten_input(const Tensor &x, size_t head_dim, const char *name) {\n280:     if (x->ndim() == 2) {\n281:         if (x->size(1) % head_dim != 0) {\n282:             throw std::runtime_error(std::string(\"MRoPE expects \") + name + \" hidden size to be a multiple of head_dim\");\n283:         }\n284:         return x;\n285:     }\n286:     if (x->ndim() == 3 && x->size(2) == head_dim) {\n287:         return x->view({x->size(0), x->size(1) * head_dim});\n288:     }\n289:     throw std::runtime_error(std::string(\"MRoPE expects \") + name + \" with shape [num_tokens, num_heads * head_dim] or [num_tokens, num_heads, head_dim]\");\n290: }\n291: \n292: static Tensor mrope_flatten_output(const Tensor &x, size_t head_dim, const char *name) {\n293:     if (x->ndim() == 2) {\n294:         if (x->size(1) % head_dim != 0) {\n295:             throw std::runtime_error(std::string(\"MRoPE expects \") + name + \" hidden size to be a multiple of head_dim\");\n296:         }\n297:         return x->view({x->size(0), x->size(1)});\n298:     }\n299:     if (x->ndim() == 3 && x->size(2) == head_dim) {\n300:         return x->view({x->size(0), x->size(1) * head_dim});\n301:     }\n302:     throw std::runtime_error(std::string(\"MRoPE expects \") + name + \" with shape [num_tokens, num_heads * head_dim] or [num_tokens, num_heads, head_dim]\");\n303: }\n304: \n305: std::pair<Tensor, Tensor> RoPE::forward(Runtime &runtime, const Tensor &q, const Tensor &k, const Tensor &positions) const {\n306:     runtime.assertOwnerThread();\n307:     if (cache_runtime_owner_.get() != &runtime) {\n308:         throw std::invalid_argument(\"RoPE cache belongs to another Runtime owner\");\n309:     }\n310:     for (const auto &t : {q, k, positions}) {\n311:         if (!t || t->device() != runtime.device() || runtime.device() != device_) {\n312:             throw std::invalid_argument(\"RoPE Runtime, input, positions and cache devices must agree\");\n313:         }\n314:     }\n315:     if (!mrope_section_.has_value()) {\n316:         auto q_out = Tensor::empty(runtime, q->shape(), q->dtype());\n317:         auto k_out = Tensor::empty(runtime, k->shape(), k->dtype());\n318:         return forward(runtime, q_out, k_out, q, k, positions);\n319:     }\n320:     auto q_flat = mrope_flatten_input(q, head_dim_, \"q\");\n321:     auto k_flat = mrope_flatten_input(k, head_dim_, \"k\");\n322:     auto q_out = Tensor::empty(runtime, q_flat->shape(), q_flat->dtype());\n323:     auto k_out = Tensor::empty(runtime, k_flat->shape(), k_flat->dtype());\n324:     const auto &section = mrope_section_.value();\n325:     execution::submit<infini::ops::Mrope>(\n326:         runtime, execution::RecordingPolicy::HostOnly,\n327:         infini::ops::Mrope::DefaultConfig(runtime.device().type()),\n328:         q_flat, k_flat, cos_cache_, sin_cache_, positions,\n329:         static_cast<int>(head_dim_), static_cast<int>(rotary_dim_),\n330:         section[0], section[1], section[2], mrope_interleaved_, q_out, k_out);\n331:     INFINILM_TRACE_OP(MRoPE, q_out);\n332:     return {q_out->view(q->shape()), k_out->view(k->shape())};\n333: }\n334: \n335: std::pair<Tensor, Tensor> RoPE::forward(Runtime &runtime, Tensor q_out,\n336:                                         Tensor k_out,\n337:                                         const Tensor &q,\n338:                                         const Tensor &k,\n339:                                         const Tensor &positions) const {\n340:     runtime.assertOwnerThread();\n341:     if (cache_runtime_owner_.get() != &runtime) {\n342:         throw std::invalid_argument(\"RoPE cache belongs to another Runtime owner\");\n343:     }\n344:     for (const auto &t : {q_out, k_out, q, k, positions}) {\n345:         if (!t || t->device() != runtime.device() || runtime.device() != device_) {\n346:             throw std::invalid_argument(\"RoPE Runtime, outputs, inputs, positions and cache devices must agree\");\n347:         }\n348:     }\n349:     if (!mrope_section_.has_value()) {\n350:         if (cos_sin_cache_) {\n351:             if (q_out->data() != q->data()) {\n352:                 q_out->copy_from(runtime, q);\n353:             }\n354:             if (k_out->data() != k->data()) {\n355:                 k_out->copy_from(runtime, k);\n356:             }\n357:             execution::submit<infini::ops::RotaryEmbedding>(\n358:                 runtime, execution::RecordingPolicy::AllowHostReplay,\n359:                 infini::ops::RotaryEmbedding::DefaultConfig(runtime.device().type()),\n360:                 positions, q_out, std::optional<Tensor>{k_out}, cos_sin_cache_,\n361:                 static_cast<int64_t>(\n362:                     q_out->ndim() == positions->ndim() + 2\n363:                         ? q_out->size(q_out->ndim() - 1)\n364:                         : head_dim_),\n365:                 algo_ == Algo::GPT_NEOX, int64_t{0}, false);\n366:             INFINILM_TRACE_OP(RotaryEmbedding, q_out);\n367:             return {q_out, k_out};\n368:         }\n369:         auto apply_standard = [this, &runtime, &positions](Tensor out, const Tensor &in) {\n370:             if (rotary_dim_ < head_dim_) {\n371:                 out->copy_from(runtime, in);\n372:             }\n373:             size_t ndim = in->ndim();\n374:             auto rope_output = out->narrow({{ndim - 1, 0, rotary_dim_}});\n375:             auto rope_input = in->narrow({{ndim - 1, 0, rotary_dim_}});\n376:             execution::submit<infini::ops::SeparateTableRope>(\n377:                 runtime, execution::RecordingPolicy::HostOnly,\n378:                 infini::ops::SeparateTableRope::DefaultConfig(runtime.device().type()),\n379:                 rope_input, positions, sin_cache_, cos_cache_, algo_ == Algo::GPT_NEOX, rope_output);\n380:             INFINILM_TRACE_OP(RoPE, rope_output);\n381:         };\n382:         apply_standard(q_out, q);\n383:         apply_standard(k_out, k);\n384:         return {q_out, k_out};\n385:     }\n386:     auto q_flat = mrope_flatten_input(q, head_dim_, \"q\");\n387:     auto k_flat = mrope_flatten_input(k, head_dim_, \"k\");\n388:     auto q_out_flat = mrope_flatten_output(q_out, head_dim_, \"q_out\");\n389:     auto k_out_flat = mrope_flatten_output(k_out, head_dim_, \"k_out\");\n390:     const auto &section = mrope_section_.value();\n391:     execution::submit<infini::ops::Mrope>(\n392:         runtime, execution::RecordingPolicy::HostOnly,\n393:         infini::ops::Mrope::DefaultConfig(runtime.device().type()),\n394:         q_flat, k_flat, cos_cache_, sin_cache_, positions,\n395:         static_cast<int>(head_dim_), static_cast<int>(rotary_dim_),\n396:         section[0], section[1], section[2], mrope_interleaved_, q_out_flat, k_out_flat);\n397:     INFINILM_TRACE_OP(MRoPE, q_out_flat);\n398:     return {q_out, k_out};\n399: }\n400: \n401: std::string RoPE::extra_repr() const {\n402:     std::string algo_str = (algo_ == Algo::GPT_J) ? \"GPT_J\" : \"GPT_NEOX\";\n403:     std::string repr = \"RoPE(head_dim=\" + std::to_string(head_dim_) + \", rotary_dim=\" + std::to_string(rotary_dim_) + \", max_seq_len=\" + std::to_string(max_seq_len_) + \", theta=\" + std::to_string(theta_) + \", algo=\" + algo_str + \", dtype=\" + std::to_string(static_cast<int>(dtype_));\n404:     if (mrope_section_.has_value()) {\n405:         const auto &section = mrope_section_.value();\n406:         repr += \", mrope_section=[\" + std::to_string(section[0]) + \",\" + std::to_string(section[1]) + \",\" + std::to_string(section[2]) + \"]\";\n407:         repr += \", mrope_interleaved=\" + std::string(mrope_interleaved_ ? \"true\" : \"false\");\n408:     }\n409:     repr += \")\";\n410:     return repr;\n411: }\n412: \n413: } // namespace infinilm::layers"
+        }
+      }
+    ]
+  }
+]
+```
+
+Strict Controller State Machine Rules:
+- Turn 1 MUST output `"decision": "query"` with a complete `research_plan` (leading_hypothesis, candidate_category, target_metrics, falsification_condition) and 1 to 6 read-only `queries`.
+- You CANNOT submit `"decision": "propose"` until `research_plan.json` is recorded AND you have directly read every file you intend to edit via successful `read_ranges` calls in this round (the guard mechanically enforces trace-to-patch binding).
+- In `"evidence_citations"`, cite both profiler events and the exact `read_ranges` file:lines / query seq you observed.
+- If remaining query budget <= 2, you MUST output `"decision": "propose"` (or `"decision": "abort"` if no sound optimization is evidenced).
+
+Output ONLY a single valid ```json ... ``` block matching ONE of these two schemas:
+
+Schema A (request read-only queries):
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Hypothesis grounded strictly in raw profiler facts",
+    "candidate_category": "graph_capture | operator_fusion | memory_and_kv_cache | tensor_layout_copy | runtime_dispatch | python_dispatch | other_cpp",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "What evidence would disprove this hypothesis"
+  },
+  "queries": [
+    {"action": "read_ranges", "params": {"file": "csrc/...", "start_line": 1, "end_line": 150}}
+  ]
+}
+```
+
+Schema B (submit evidence-backed candidate patch):
+```json
+{
+  "decision": "propose",
+  "proposal": {
+    "hypothesis": "Concise bottleneck diagnosis tied to specific profiler numbers and verified source lines",
+    "target_hotspot": "file::symbol",
+    "evidence_citations": ["profiler event + count/ms", "q_seq#N file:line-range read via read_ranges"],
+    "falsification_condition": "Exact measurable condition that falsifies this hypothesis",
+    "expected_effect": "Expected quantitative direction on TTFT / TPOT / VRAM / launch count",
+    "patches": [
+      {
+        "file": "csrc/... or python/infinilm/...",
+        "search": "exact verbatim multi-line substring WITHOUT line numbers",
+        "replace": "exact replacement code"
+      }
+    ]
+  }
+}
+```

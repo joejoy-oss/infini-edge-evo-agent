@@ -1,0 +1,45 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Per-token decode launches an avoidable device copy because Qwen3 attention applies RoPE out of place before static attention. The profiler reports 532 CopyKernel launches and 896 RotaryEmbedding launches over 16 tokens, while RoPE supports in-place mutation. If Q/K projections are not reused after rotation, switching that call path to in-place RoPE can remove one copy launch per affected tensor without changing arithmetic or precision.",
+    "candidate_category": "operator_fusion",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "Qwen3 attention reuses the pre-RoPE Q/K tensors, passes non-writable views, or requires distinct rotated outputs for cache updates or later computation, making in-place RoPE incorrect or unsupported.",
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/models/qwen3/qwen3_attention.cpp",
+        "start_line": 1,
+        "end_line": 230
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/models/qwen3/qwen3_attention.hpp",
+        "start_line": 1,
+        "end_line": 140
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/attention/backends/attention_layer.cpp",
+        "start_line": 1,
+        "end_line": 170
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/rotary_embedding/rope.cpp",
+        "start_line": 330,
+        "end_line": 413
+      }
+    }
+  ]
+}
+```

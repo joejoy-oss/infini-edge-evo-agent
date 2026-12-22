@@ -1,0 +1,674 @@
+{
+  "ok": true,
+  "mode": "paired_ab",
+  "gpu_name": "NVIDIA L4",
+  "original_oracle_sha256": "90dd9eccd483e84b9f45d403b4fbf78c36fe4b5c0f749a7117aeb0d35218caf5",
+  "build": {
+    "ok": true,
+    "stage": "complete",
+    "needs_cpp_build": true,
+    "touched_files": [
+      "csrc/models/qwen3/qwen3_attention.cpp"
+    ],
+    "diff": "--- a/csrc/models/qwen3/qwen3_attention.cpp\n+++ b/csrc/models/qwen3/qwen3_attention.cpp\n@@ -52,10 +52,10 @@\n         q_norm_ = this->bind_child(\"q_norm\", std::make_shared<std::remove_reference_t<decltype(*q_norm_)>>(runtime, head_dim_, rms_norm_eps, dtype));\n         k_norm_ = this->bind_child(\"k_norm\", std::make_shared<std::remove_reference_t<decltype(*k_norm_)>>(runtime, head_dim_, rms_norm_eps, dtype));\n #if defined(INFINI_OPS_HAS_FUSED_QK_NORM)\n-        use_fused_qk_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && !infini::ops::FusedQkNorm::active_implementation_indices(device_.type()).empty();\n-#endif\n-#if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n-        use_fused_qk_rms_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && dtype == infinilm::runtime::DataType::kBFloat16 && num_attention_heads_ == 16 && num_key_value_heads_ == 8 && !infini::ops::FusedQkRmsNorm::active_implementation_indices(device_.type()).empty();\n+        use_fused_qk_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && (dtype == infinilm::runtime::DataType::kFloat16 || dtype == infinilm::runtime::DataType::kBFloat16) && !infini::ops::FusedQkNorm::active_implementation_indices(device_.type()).empty();\n+#endif\n+#if defined(INFINI_OPS_HAS_FUSED_QK_RMS_NORM)\n+        use_fused_qk_rms_norm_ = device_.type() == infinilm::runtime::Device::Type::kNvidia && head_dim_ == 128 && (dtype == infinilm::runtime::DataType::kFloat16 || dtype == infinilm::runtime::DataType::kBFloat16) && num_attention_heads_ == 16 && num_key_value_heads_ == 8 && !infini::ops::FusedQkRmsNorm::active_implementation_indices(device_.type()).empty();\n #endif\n \n         // NONE KV scales remain the original null Parameters; no Device allocation.\n",
+    "build_log": "ni_root/include/infini/operator_call_instantiations.h:70,\n                 from /tmp/infini_root/include/infini/ops.h:5,\n                 from csrc/pybind11/bindings.cc:1:\n/tmp/infini_root/include/base/random_sample_infinilm.h:76:24: warning: ‘RandomSampleInfinilm’ is deprecated: Migrate to an open-source-aligned operator when available. [-Wdeprecated-declarations]\n   76 | struct CacheKeyBuilder<RandomSampleInfinilm> {\n      |                        ^~~~~~~~~~~~~~~~~~~~\nIn file included from /tmp/infini_root/include/infini/operator_call_instantiations.h:70,\n                 from /tmp/infini_root/include/infini/ops.h:5,\n                 from csrc/pybind11/bindings.cc:1:\n/tmp/infini_root/include/base/random_sample_infinilm.h:18:1: note: declared here\n   18 | RandomSampleInfinilm : public Operator<RandomSampleInfinilm> {\n      | ^~~~~~~~~~~~~~~~~~~~\nIn file included from /tmp/infini_root/include/infini/ops.h:5,\n                 from csrc/pybind11/bindings.cc:1:\n/tmp/infini_root/include/infini/operator_call_instantiations.h:128:66: warning: ‘AddRmsNorm’ is deprecated: Use `FusedAddRmsNorm` instead. [-Wdeprecated-declarations]\n  128 | extern template std::vector<std::size_t> Operator<::infini::ops::AddRmsNorm>::active_implementation_indices(Device::Type);\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[ 93%]:\u001b[0m \u001b[38;5;5;1m<_infinilm>\u001b[0m \u001b[38;5;5;1mlinking.release _infinilm.cpython-311-x86_64-linux-gnu.so\u001b[0m\n\u001b[0m\u001b[38;5;2;1m[100%]:\u001b[0m \u001b[38;5;2;1mbuild ok, spent 242.964s\u001b[0m\n\u001b[0m\u001b[38;5;2;1minstall ok!\u001b[0m\n",
+    "seconds": 275.5
+  },
+  "correctness": {
+    "passed": true,
+    "token_match_ratios": {
+      "short_32_32": 1.0,
+      "med_128_32": 1.0,
+      "long_512_32": 1.0,
+      "boundary_17_11": 1.0,
+      "hidden_odd_53_19": 1.0,
+      "hidden_short_9_23": 1.0
+    },
+    "standing_broken_control": {
+      "match_ratio": 0.0,
+      "caught": true
+    },
+    "errors": []
+  },
+  "verdict": "STOP",
+  "reasons": [
+    "Correct but below paired win bar (median TPOT -0.1% [pairs=[0.27, -0.1, -0.27]], TTFT -1.01%, VRAM 0.0%)"
+  ],
+  "scorecard": {
+    "paired_isolated_runs": 3,
+    "before_pairs": [
+      {
+        "ttft_avg_ms": 27.684,
+        "tpot_avg_ms": 15.826,
+        "decode_tps_avg": 63.19,
+        "e2e_avg_ms": 519.808,
+        "gpu_device_used_peak_mb": 4268.94,
+        "gpu_device_used_end_mb": 4268.94,
+        "host_rss_peak_mb": 3890.36
+      },
+      {
+        "ttft_avg_ms": 27.948,
+        "tpot_avg_ms": 15.812,
+        "decode_tps_avg": 63.25,
+        "e2e_avg_ms": 520.188,
+        "gpu_device_used_peak_mb": 4256.94,
+        "gpu_device_used_end_mb": 4256.94,
+        "host_rss_peak_mb": 3875.4
+      },
+      {
+        "ttft_avg_ms": 28.396,
+        "tpot_avg_ms": 15.797,
+        "decode_tps_avg": 63.31,
+        "e2e_avg_ms": 519.76,
+        "gpu_device_used_peak_mb": 4256.94,
+        "gpu_device_used_end_mb": 4256.94,
+        "host_rss_peak_mb": 3895.96
+      }
+    ],
+    "after_pairs": [
+      {
+        "ttft_avg_ms": 28.03,
+        "tpot_avg_ms": 15.784,
+        "decode_tps_avg": 63.36,
+        "e2e_avg_ms": 519.211,
+        "gpu_device_used_peak_mb": 4268.94,
+        "gpu_device_used_end_mb": 4268.94,
+        "host_rss_peak_mb": 3876.28
+      },
+      {
+        "ttft_avg_ms": 28.231,
+        "tpot_avg_ms": 15.828,
+        "decode_tps_avg": 63.18,
+        "e2e_avg_ms": 520.139,
+        "gpu_device_used_peak_mb": 4256.94,
+        "gpu_device_used_end_mb": 4256.94,
+        "host_rss_peak_mb": 3886.85
+      },
+      {
+        "ttft_avg_ms": 28.589,
+        "tpot_avg_ms": 15.839,
+        "decode_tps_avg": 63.14,
+        "e2e_avg_ms": 520.66,
+        "gpu_device_used_peak_mb": 4256.94,
+        "gpu_device_used_end_mb": 4256.94,
+        "host_rss_peak_mb": 3895.58
+      }
+    ],
+    "paired_delta_pct": {
+      "ttft_pairs": [
+        -1.25,
+        -1.01,
+        -0.68
+      ],
+      "tpot_pairs": [
+        0.27,
+        -0.1,
+        -0.27
+      ],
+      "vram_pairs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ttft_median_improve_pct": -1.01,
+      "tpot_median_improve_pct": -0.1,
+      "vram_median_improve_pct": 0.0,
+      "tpot_worst_pair_improve_pct": -0.27,
+      "ttft_worst_pair_improve_pct": -1.25,
+      "vram_worst_increase_pct": -0.0,
+      "rss_worst_increase_pct": 0.3
+    },
+    "per_case": {
+      "short_32_32": {
+        "ttft_before_ms": 18.117,
+        "ttft_after_ms": 18.074,
+        "ttft_improve_pct": 0.24,
+        "tpot_before_ms": 15.775,
+        "tpot_after_ms": 15.673,
+        "tpot_improve_pct": 0.65,
+        "tps_before": 63.39,
+        "tps_after": 63.8
+      },
+      "med_128_32": {
+        "ttft_before_ms": 21.542,
+        "ttft_after_ms": 21.869,
+        "ttft_improve_pct": -1.52,
+        "tpot_before_ms": 15.705,
+        "tpot_after_ms": 15.793,
+        "tpot_improve_pct": -0.56,
+        "tps_before": 63.67,
+        "tps_after": 63.32
+      },
+      "long_512_32": {
+        "ttft_before_ms": 44.251,
+        "ttft_after_ms": 44.849,
+        "ttft_improve_pct": -1.35,
+        "tpot_before_ms": 15.911,
+        "tpot_after_ms": 15.894,
+        "tpot_improve_pct": 0.11,
+        "tps_before": 62.85,
+        "tps_after": 62.92
+      },
+      "boundary_17_11": {
+        "ttft_before_ms": 18.028,
+        "ttft_after_ms": 17.967,
+        "ttft_improve_pct": 0.34,
+        "tpot_before_ms": 15.704,
+        "tpot_after_ms": 15.71,
+        "tpot_improve_pct": -0.04,
+        "tps_before": 63.68,
+        "tps_after": 63.65
+      },
+      "hidden_odd_53_19": {
+        "ttft_before_ms": 19.285,
+        "ttft_after_ms": 19.298,
+        "ttft_improve_pct": -0.07,
+        "tpot_before_ms": 15.714,
+        "tpot_after_ms": 15.809,
+        "tpot_improve_pct": -0.6,
+        "tps_before": 63.64,
+        "tps_after": 63.26
+      },
+      "hidden_short_9_23": {
+        "ttft_before_ms": 17.108,
+        "ttft_after_ms": 17.262,
+        "ttft_improve_pct": -0.9,
+        "tpot_before_ms": 15.656,
+        "tpot_after_ms": 15.72,
+        "tpot_improve_pct": -0.41,
+        "tps_before": 63.87,
+        "tps_after": 63.61
+      }
+    }
+  },
+  "before_fact_sheet": {
+    "cprofile_top15_self": [
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method _infinilm.forward>",
+        "calls": 32,
+        "self_ms": 493.508,
+        "cum_ms": 493.508
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method torch._C._cudart.cudaMemGetInfo>",
+        "calls": 32,
+        "self_ms": 4.564,
+        "cum_ms": 4.564
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/_core/tensor.py",
+        "line": 52,
+        "func": "to_numpy",
+        "calls": 32,
+        "self_ms": 1.014,
+        "cum_ms": 3.324
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method _infinilm._core.from_list>",
+        "calls": 192,
+        "self_ms": 0.949,
+        "cum_ms": 0.949
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method io.open>",
+        "calls": 32,
+        "self_ms": 0.943,
+        "cum_ms": 0.943
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+        "line": 320,
+        "func": "_build_input",
+        "calls": 32,
+        "self_ms": 0.908,
+        "cum_ms": 1.078
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+        "line": 380,
+        "func": "step",
+        "calls": 32,
+        "self_ms": 0.876,
+        "cum_ms": 507.826
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+        "line": 483,
+        "func": "_update_requests",
+        "calls": 32,
+        "self_ms": 0.763,
+        "cum_ms": 2.924
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/llm/static_scheduler.py",
+        "line": 164,
+        "func": "schedule",
+        "calls": 32,
+        "self_ms": 0.659,
+        "cum_ms": 1.2
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method torch._C._cuda_synchronize>",
+        "calls": 64,
+        "self_ms": 0.625,
+        "cum_ms": 0.625
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/_core/utils.py",
+        "line": 77,
+        "func": "infinicore_to_numpy_dtype",
+        "calls": 32,
+        "self_ms": 0.624,
+        "cum_ms": 1.268
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/processors/basic_llm_processor.py",
+        "line": 98,
+        "func": "_build_model_input_from_static_scheduler_output",
+        "calls": 32,
+        "self_ms": 0.6,
+        "cum_ms": 2.192
+      },
+      {
+        "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+        "line": 414,
+        "func": "forward",
+        "calls": 32,
+        "self_ms": 0.556,
+        "cum_ms": 495.202
+      },
+      {
+        "file": "/tmp/profile_v3_worker.py",
+        "line": 62,
+        "func": "run_one",
+        "calls": 1,
+        "self_ms": 0.507,
+        "cum_ms": 520.066
+      },
+      {
+        "file": "/usr/local/lib/python3.11/site-packages/psutil/_pslinux.py",
+        "line": 1865,
+        "func": "memory_info",
+        "calls": 32,
+        "self_ms": 0.478,
+        "cum_ms": 2.399
+      }
+    ],
+    "torch_profiler_16tok": {
+      "total_self_cpu_ms": 159.002,
+      "total_self_cuda_ms": 239.617,
+      "total_cuda_event_calls": 6972,
+      "top12_cuda_events": [
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+          "count": 1276,
+          "self_cuda_ms": 167.478,
+          "cuda_time_share_pct": 69.89
+        },
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+          "count": 420,
+          "self_cuda_ms": 41.634,
+          "cuda_time_share_pct": 17.38
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+          "count": 28,
+          "self_cuda_ms": 7.051,
+          "cuda_time_share_pct": 2.94
+        },
+        {
+          "name": "void infini::ops::RmsNormKernel<1024u, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloa",
+          "count": 912,
+          "self_cuda_ms": 3.936,
+          "cuda_time_share_pct": 1.64
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_64x128_ldg8_f2f_stages_32x6_tn",
+          "count": 28,
+          "self_cuda_ms": 3.45,
+          "cuda_time_share_pct": 1.44
+        },
+        {
+          "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, c",
+          "count": 420,
+          "self_cuda_ms": 2.828,
+          "cuda_time_share_pct": 1.18
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn",
+          "count": 28,
+          "self_cuda_ms": 2.279,
+          "cuda_time_share_pct": 0.95
+        },
+        {
+          "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16 const*, unsigned lo",
+          "count": 532,
+          "self_cuda_ms": 1.987,
+          "cuda_time_share_pct": 0.83
+        },
+        {
+          "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, t",
+          "count": 896,
+          "self_cuda_ms": 1.954,
+          "cuda_time_share_pct": 0.82
+        },
+        {
+          "name": "void infini_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, ",
+          "count": 420,
+          "self_cuda_ms": 1.818,
+          "cuda_time_share_pct": 0.76
+        },
+        {
+          "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 256, 1, true>(infini::o",
+          "count": 896,
+          "self_cuda_ms": 1.798,
+          "cuda_time_share_pct": 0.75
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+          "count": 28,
+          "self_cuda_ms": 1.292,
+          "cuda_time_share_pct": 0.54
+        }
+      ],
+      "top10_adjacent_cuda_pairs": [
+        {
+          "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::nvidia_fused_rms_detail::Fused",
+          "count": 840
+        },
+        {
+          "pair": "void infini::ops::nvidia_fused_rms_detail::Fused -> std::enable_if<!(false), void>::type internal::g",
+          "count": 840
+        },
+        {
+          "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RmsNormKernel<1024u, (infini::",
+          "count": 448
+        },
+        {
+          "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+          "count": 448
+        },
+        {
+          "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+          "count": 448
+        },
+        {
+          "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::RmsNormKernel<1024u, (infini::",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::ReshapeAndCacheFlashKernel<__n",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::ReshapeAndCacheFlashKernel<__n -> void infini::ops::CopyKernel<__nv_bfloat16, 1024",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::CopyKernel<__nv_bfloat16, 1024 -> void infini_flash::flash_fwd_splitkv_kernel<Flas",
+          "count": 420
+        },
+        {
+          "pair": "void infini_flash::flash_fwd_splitkv_kernel<Flas -> void infini_flash::flash_fwd_splitkv_combine_ker",
+          "count": 420
+        }
+      ]
+    }
+  },
+  "after_fact_sheet": {
+    "cprofile_top15_self": [
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method _infinilm.forward>",
+        "calls": 32,
+        "self_ms": 496.271,
+        "cum_ms": 496.271
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method torch._C._cudart.cudaMemGetInfo>",
+        "calls": 32,
+        "self_ms": 9.11,
+        "cum_ms": 9.11
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/_core/tensor.py",
+        "line": 52,
+        "func": "to_numpy",
+        "calls": 32,
+        "self_ms": 1.305,
+        "cum_ms": 4.166
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method _infinilm._core.from_list>",
+        "calls": 192,
+        "self_ms": 1.141,
+        "cum_ms": 1.141
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method io.open>",
+        "calls": 32,
+        "self_ms": 1.096,
+        "cum_ms": 1.096
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/infer_engine.py",
+        "line": 320,
+        "func": "_build_input",
+        "calls": 32,
+        "self_ms": 1.068,
+        "cum_ms": 1.256
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/llm/llm.py",
+        "line": 380,
+        "func": "step",
+        "calls": 32,
+        "self_ms": 1.049,
+        "cum_ms": 513.332
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/llm/llm.py",
+        "line": 483,
+        "func": "_update_requests",
+        "calls": 32,
+        "self_ms": 0.83,
+        "cum_ms": 3.438
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/_core/utils.py",
+        "line": 77,
+        "func": "infinicore_to_numpy_dtype",
+        "calls": 32,
+        "self_ms": 0.81,
+        "cum_ms": 1.529
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/llm/static_scheduler.py",
+        "line": 164,
+        "func": "schedule",
+        "calls": 32,
+        "self_ms": 0.776,
+        "cum_ms": 1.386
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/infer_engine.py",
+        "line": 414,
+        "func": "forward",
+        "calls": 32,
+        "self_ms": 0.687,
+        "cum_ms": 498.281
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/processors/basic_llm_processor.py",
+        "line": 98,
+        "func": "_build_model_input_from_static_scheduler_output",
+        "calls": 32,
+        "self_ms": 0.676,
+        "cum_ms": 2.461
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method torch._C._cuda_synchronize>",
+        "calls": 64,
+        "self_ms": 0.649,
+        "cum_ms": 0.649
+      },
+      {
+        "file": "/tmp/profile_v3_worker.py",
+        "line": 62,
+        "func": "run_one",
+        "calls": 1,
+        "self_ms": 0.627,
+        "cum_ms": 531.214
+      },
+      {
+        "file": "/tmp/work_cand/python/infinilm/llm/model_runner/model_runner.py",
+        "line": 256,
+        "func": "_model_forward",
+        "calls": 32,
+        "self_ms": 0.596,
+        "cum_ms": 505.744
+      }
+    ],
+    "torch_profiler_16tok": {
+      "total_self_cpu_ms": 160.89,
+      "total_self_cuda_ms": 240.297,
+      "total_cuda_event_calls": 6972,
+      "top12_cuda_events": [
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+          "count": 1276,
+          "self_cuda_ms": 167.553,
+          "cuda_time_share_pct": 69.73
+        },
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+          "count": 420,
+          "self_cuda_ms": 41.669,
+          "cuda_time_share_pct": 17.34
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+          "count": 28,
+          "self_cuda_ms": 7.065,
+          "cuda_time_share_pct": 2.94
+        },
+        {
+          "name": "void infini::ops::RmsNormKernel<1024u, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloa",
+          "count": 912,
+          "self_cuda_ms": 4.088,
+          "cuda_time_share_pct": 1.7
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_64x128_ldg8_f2f_stages_32x6_tn",
+          "count": 28,
+          "self_cuda_ms": 3.454,
+          "cuda_time_share_pct": 1.44
+        },
+        {
+          "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, c",
+          "count": 420,
+          "self_cuda_ms": 2.918,
+          "cuda_time_share_pct": 1.21
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn",
+          "count": 28,
+          "self_cuda_ms": 2.286,
+          "cuda_time_share_pct": 0.95
+        },
+        {
+          "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16 const*, unsigned lo",
+          "count": 532,
+          "self_cuda_ms": 2.056,
+          "cuda_time_share_pct": 0.86
+        },
+        {
+          "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, t",
+          "count": 896,
+          "self_cuda_ms": 2.011,
+          "cuda_time_share_pct": 0.84
+        },
+        {
+          "name": "void infini_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, ",
+          "count": 420,
+          "self_cuda_ms": 1.872,
+          "cuda_time_share_pct": 0.78
+        },
+        {
+          "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 256, 1, true>(infini::o",
+          "count": 896,
+          "self_cuda_ms": 1.85,
+          "cuda_time_share_pct": 0.77
+        },
+        {
+          "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+          "count": 28,
+          "self_cuda_ms": 1.3,
+          "cuda_time_share_pct": 0.54
+        }
+      ],
+      "top10_adjacent_cuda_pairs": [
+        {
+          "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::nvidia_fused_rms_detail::Fused",
+          "count": 840
+        },
+        {
+          "pair": "void infini::ops::nvidia_fused_rms_detail::Fused -> std::enable_if<!(false), void>::type internal::g",
+          "count": 840
+        },
+        {
+          "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RmsNormKernel<1024u, (infini::",
+          "count": 448
+        },
+        {
+          "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+          "count": 448
+        },
+        {
+          "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+          "count": 448
+        },
+        {
+          "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::RmsNormKernel<1024u, (infini::",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::ReshapeAndCacheFlashKernel<__n",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::ReshapeAndCacheFlashKernel<__n -> void infini::ops::CopyKernel<__nv_bfloat16, 1024",
+          "count": 420
+        },
+        {
+          "pair": "void infini::ops::CopyKernel<__nv_bfloat16, 1024 -> void infini_flash::flash_fwd_splitkv_kernel<Flas",
+          "count": 420
+        },
+        {
+          "pair": "void infini_flash::flash_fwd_splitkv_kernel<Flas -> void infini_flash::flash_fwd_splitkv_combine_ker",
+          "count": 420
+        }
+      ]
+    }
+  }
+}

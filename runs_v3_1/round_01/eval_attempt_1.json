@@ -1,0 +1,23 @@
+{
+  "ok": false,
+  "mode": "paired_ab",
+  "build": {
+    "ok": false,
+    "stage": "apply_patch",
+    "errors": [
+      "Patch[0] search matched 2 times in csrc/models/qwen3/qwen3_attention.cpp"
+    ],
+    "seconds": 3.08
+  },
+  "correctness": {
+    "passed": false,
+    "errors": [
+      "Patch[0] search matched 2 times in csrc/models/qwen3/qwen3_attention.cpp"
+    ]
+  },
+  "verdict": "REJECT",
+  "reasons": [
+    "Build failed at apply_patch"
+  ],
+  "scorecard": {}
+}

@@ -1,0 +1,55 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Repeated KV-cache preparation and normalization launches contribute avoidable overhead. The profiler reports 420 ReshapeAndCacheFlashKernel launches followed by CopyKernel launches, 896 RotaryEmbeddingKernel launches, 912 RmsNormKernel launches, and 840 alternating GEMV-to-fused-RMS adjacent pairs. A verified cache-path or operator-fusion change may reduce launch count and improve TPOT without changing precision.",
+    "candidate_category": "memory_and_kv_cache",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "If the inspected cache and normalization implementations already use a single fused path for the target shapes, or if their launch structure cannot be changed within the allowed files and three-file diff budget, this hypothesis is falsified."
+  },
+  "queries": [
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "ReshapeAndCacheFlashKernel|reshape.*cache|ReshapeAndCache",
+        "subdir": "csrc"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "FusedAddRmsNormVec|RmsNormKernel|fused.*rms|add.*rms",
+        "subdir": "csrc"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "RotaryEmbedding|rotary.*embedding|rope",
+        "subdir": "csrc/layers"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "CopyKernel|copy\\s*\\(|reshape.*cache",
+        "subdir": "csrc/cache"
+      }
+    },
+    {
+      "action": "find_symbols",
+      "params": {
+        "symbol": "ReshapeAndCache",
+        "subdir": "csrc"
+      }
+    },
+    {
+      "action": "find_symbols",
+      "params": {
+        "symbol": "RmsNorm",
+        "subdir": "csrc"
+      }
+    }
+  ]
+}
+```

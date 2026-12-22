@@ -1,0 +1,47 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "The dominant decode cost is concentrated in repeated GEMVX launches, which consume 87.13% of profiled CUDA time across 1,696 launches. These launches likely originate from batch-size-1 linear projections in the Qwen3 decode path, where a verified specialized dispatch or fusion could reduce launch and kernel overhead without changing precision or computation.",
+    "candidate_category": "operator_fusion",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "The hypothesis is falsified if source inspection shows that the Qwen3 linear path already uses the only valid batch-size-1 GEMVX implementation, or if the relevant operators cannot be legally fused or specialized within the allowed files using verified APIs."
+  },
+  "queries": [
+    {
+      "action": "list_files",
+      "params": {
+        "prefix": "csrc/layers/"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "Matmul|Gemm|Linear|gemv|GEMV",
+        "subdir": "csrc/layers"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "Qwen3|qwen3",
+        "subdir": "csrc/models"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "submit<infini::ops::",
+        "subdir": "csrc/layers"
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "submit<infini::ops::",
+        "subdir": "csrc/models"
+      }
+    }
+  ]
+}
+```

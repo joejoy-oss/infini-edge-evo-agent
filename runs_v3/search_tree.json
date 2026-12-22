@@ -1,0 +1,54 @@
+{
+  "root_id": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "parent_id": null,
+      "verdict": "BASE",
+      "tpot_improve_pct": 0.0,
+      "n_expansions": 4,
+      "children": [
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ]
+    },
+    "r1": {
+      "id": "r1",
+      "parent_id": "root",
+      "verdict": "STOP",
+      "tpot_improve_pct": 0.04,
+      "direction": "runtime_dispatch",
+      "n_expansions": 0,
+      "children": []
+    },
+    "r2": {
+      "id": "r2",
+      "parent_id": "root",
+      "verdict": "REJECT",
+      "tpot_improve_pct": -99.0,
+      "direction": "other_cpp",
+      "n_expansions": 0,
+      "children": []
+    },
+    "r3": {
+      "id": "r3",
+      "parent_id": "root",
+      "verdict": "REJECT",
+      "tpot_improve_pct": -99.0,
+      "direction": "other_cpp",
+      "n_expansions": 0,
+      "children": []
+    },
+    "r4": {
+      "id": "r4",
+      "parent_id": "root",
+      "verdict": "REJECT",
+      "tpot_improve_pct": -99.0,
+      "direction": "other_cpp",
+      "n_expansions": 0,
+      "children": []
+    }
+  }
+}

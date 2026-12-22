@@ -1,0 +1,49 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Decode time is dominated by repeated GEMV launches, with the two dominant gemvx kernel families consuming 69.79% and 17.34% of CUDA time across 1,696 launches. Qwen3's fused projection paths may still launch separate matrix operations or create avoidable intermediate tensors, so a verified source-level fusion in the existing QKV or gate-up projection implementation could reduce launch count and TPOT while preserving the current FP16/BF16 numerical path.",
+    "candidate_category": "operator_fusion",
+    "target_metrics": [
+      "TPOT",
+      "TTFT",
+      "VRAM"
+    ],
+    "falsification_condition": "The hypothesis is falsified if the inspected Qwen3 projection path already performs a single fused matrix operation with no avoidable intermediate allocation, if the dominant GEMV launches originate outside the editable projection implementations, or if no existing verified operator/API can implement a semantically equivalent fusion."
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/models/qwen3/qwen3_attention.cpp",
+        "start_line": 1,
+        "end_line": 190
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/fused_linear.cpp",
+        "start_line": 1,
+        "end_line": 330
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/linear.cpp",
+        "start_line": 1,
+        "end_line": 150
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/base_linear.hpp",
+        "start_line": 1,
+        "end_line": 220
+      }
+    }
+  ]
+}
+```

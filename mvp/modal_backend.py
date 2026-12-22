@@ -66,6 +66,15 @@ image = (
         "ln -sf /root/.local/bin/xmake /usr/local/bin/xmake",
         "XMAKE_ROOT=y xmake --version",
     )
+    .pip_install(
+        "pillow",
+        "einops",
+        "jinja2",
+        "protobuf",
+        "tiktoken",
+        "pyyaml",
+        "scipy",
+    )
 )
 
 app = modal.App(APP_NAME)
@@ -197,7 +206,9 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
     models_root = vol_root / "models"
     manifest_path = vol_root / "volume_manifest.json"
 
-    abi = int(getattr(torch._C, "_GLIBCXX_USE_CXX11_ABI", 1))
+    # InfiniOps CUDA kernels on Ubuntu 22.04 GCC 11 export C++11 ABI=1 symbols;
+    # InfiniLM links against libinfiniops/libinfinirt/libinfiniccl (not libtorch C++), so pin ABI=1.
+    abi = 1
     gpu_name = torch.cuda.get_device_name(0)
     cc = torch.cuda.get_device_capability(0)
     cuda_arch = f"{cc[0]}{cc[1]}"
@@ -211,7 +222,7 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
     if local_repo.exists():
         shutil.rmtree(local_repo)
 
-    if src_ro.exists() and not force_rebuild and (src_ro / ".git").exists():
+    if src_ro.exists() and (src_ro / ".git").exists():
         head = subprocess.check_output(["git", "-C", str(src_ro), "rev-parse", "HEAD"], text=True).strip()
         if head == PINNED_INFINILM_SHA:
             print("Reusing existing pinned source tree from Volume.", flush=True)
@@ -282,6 +293,7 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
             f"cmake -G Ninja -S submodules/InfiniOps -B build/InfiniOps "
             f"-DCMAKE_INSTALL_PREFIX={local_infini} -DINFINI_RT_ROOT={local_infini} "
             f"-DCMAKE_BUILD_TYPE=Release -DWITH_CPU=ON -DWITH_NVIDIA=ON "
+            f"-DBUILD_NVIDIA_FLASH_INFERENCE=ON -DBUILD_NVIDIA_W4_MARLIN=ON "
             f"-DCMAKE_CUDA_ARCHITECTURES={cuda_arch} {driver_flags} -DCMAKE_CXX_FLAGS='{abi_flag}' "
             f"&& cmake --build build/InfiniOps -j$(nproc) && cmake --install build/InfiniOps",
             cwd=core_dir,
@@ -301,6 +313,80 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
         if infini_root.exists():
             shutil.rmtree(infini_root)
         shutil.copytree(local_infini, infini_root, symlinks=True)
+        vol.commit()
+
+    # Patch operator.h & infini/ops.h with throwing fallbacks ONLY for unbuilt non-NVIDIA ops
+    # (e.g., Ascend-only MatmulWeightNz referenced unconditionally by InfiniLM dense.hpp).
+    op_h = local_infini / "include/operator.h"
+    op_txt = op_h.read_text(encoding="utf-8")
+    if "NVIDIA SM89 non-NVIDIA op fallback" not in op_txt:
+        replacement = (
+            "#include <stdexcept>\n"
+            "namespace infini::ops {\n"
+            "template <typename Key, Device::Type, std::size_t>\n"
+            "class Operator;\n"
+            "}\n"
+            "namespace infini::ops::detail {\n\n"
+            "// NVIDIA SM89 non-NVIDIA op fallback (explicit specializations always win).\n"
+            "template <typename Key>\n"
+            "struct OperatorFactory {\n"
+            "  template <typename... Args>\n"
+            "  static std::unique_ptr<infini::ops::Operator<Key, infini::ops::Device::Type::kCount, 0>> Make(Args&&...) {\n"
+            "    throw std::runtime_error(\"InfiniOps non-NVIDIA operator not built on NVIDIA SM89 target\");\n"
+            "  }\n"
+            "  template <typename... Args>\n"
+            "  static bool CanMake(Args&&...) { return false; }\n"
+            "  template <typename... Args>\n"
+            "  static void Call(Args&&...) {\n"
+            "    throw std::runtime_error(\"InfiniOps non-NVIDIA operator not built on NVIDIA SM89 target\");\n"
+            "  }\n"
+            "};"
+        )
+        pat = r"namespace\s+infini::ops::detail\s*\{[\s\S]*?template\s*<\s*typename\s+Key\s*>\s*struct\s+OperatorFactory\s*;"
+        assert re.search(pat, op_txt), "Could not find OperatorFactory forward decl in operator.h"
+        op_h.write_text(re.sub(pat, replacement, op_txt, count=1), encoding="utf-8")
+
+        ops_h = local_infini / "include/infini/ops.h"
+        ops_txt = ops_h.read_text(encoding="utf-8")
+        dst_base = local_infini / "include/base"
+        lib_ops_p = local_infini / "lib/libinfiniops.so"
+        if not lib_ops_p.exists():
+            lib_ops_p = local_infini / "lib64/libinfiniops.so"
+        nm_out = subprocess.check_output(f"nm -D --defined-only {lib_ops_p} | c++filt", shell=True, text=True)
+        defined_default_cfg = set(re.findall(r"Operator<infini::ops::(\w+),[^>]*>::DefaultConfig\(", nm_out))
+        op_to_header = {}
+        for hp in sorted(dst_base.glob("*.h")):
+            htxt = hp.read_text(encoding="utf-8", errors="ignore")
+            for m in re.finditer(r"class\s+(\w+)\s*:\s*public\s+Operator<\1>", htxt):
+                op_to_header[m.group(1)] = hp.name
+        used_ops = set()
+        for p in (local_repo / "csrc").rglob("*"):
+            if p.is_file() and p.suffix in (".h", ".hpp", ".c", ".cc", ".cpp"):
+                ct = p.read_text(encoding="utf-8", errors="ignore")
+                for m in re.finditer(r"infini::ops::(\w+)", ct):
+                    if m.group(1) in op_to_header:
+                        used_ops.add(m.group(1))
+        missing_ops = sorted(used_ops - defined_default_cfg)
+        print(f"SM89 libinfiniops.so defines {len(defined_default_cfg)} ops; unbuilt non-NVIDIA ops stubbed ({len(missing_ops)}): {missing_ops}", flush=True)
+        if missing_ops:
+            inc_lines = []
+            stub_lines = ["\nnamespace infini::ops {"]
+            for op in missing_ops:
+                hname = op_to_header[op]
+                if hname not in ops_txt and f'base/{hname}' not in "\n".join(inc_lines):
+                    inc_lines.append(f'#include "base/{hname}"')
+                stub_lines.append(
+                    f"template <> inline Config Operator<{op}, Device::Type::kCount, 0>::DefaultConfig(Device::Type) {{\n"
+                    f"  throw std::runtime_error(\"InfiniOps operator {op} not built on NVIDIA SM89 target\");\n"
+                    f"}}"
+                )
+            stub_lines.append("}  // namespace infini::ops\n")
+            prefix = ("\n".join(inc_lines) + "\n") if inc_lines else ""
+            ops_txt = ops_txt.rstrip() + "\n" + prefix + "\n".join(stub_lines)
+        ops_h.write_text(ops_txt, encoding="utf-8")
+        # Persist patched headers back to Volume infini_root so eval_on_l4 inherits them cleanly
+        shutil.copy2(op_h, infini_root / "include/operator.h")
+        shutil.copy2(ops_h, infini_root / "include/infini/ops.h")
         vol.commit()
 
     # 3. Build InfiniLM with ccache enabled so subsequent incremental C++ builds take ~15-30s!
@@ -323,6 +409,7 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
     ext_dst.mkdir(parents=True, exist_ok=True)
     for so in (local_repo / "python").glob("_infinilm*.so"):
         shutil.copy2(so, ext_dst / so.name)
+    vol.commit()
 
     # Verify import & collect exported InfiniOps symbols
     b_env["PYTHONPATH"] = f"{local_repo / 'python'}:" + b_env.get("PYTHONPATH", "")
@@ -384,7 +471,7 @@ def bootstrap_sm89_volume(model_id: str = "Qwen/Qwen3-1.7B", force_rebuild: bool
         "submodules": EXPECTED_SUBMODULES,
         "gpu_name": gpu_name,
         "cuda_arch": cuda_arch,
-        "torch_version": torch.__version__,
+        "torch_version": str(torch.__version__),
         "cxx11_abi": abi,
         "defined_infiniops_count": len(defined_ops),
         "defined_infiniops": defined_ops,
@@ -453,9 +540,11 @@ def remote_repo_query(action: str, params: dict) -> dict:
                 "rg", "-n", "--no-heading", "-m", "10",
                 "--glob", "!*.git/*",
                 "--glob", "!*.md",
+                "--glob", "!*tests/*",
+                "--glob", "!*build/*",
                 pattern, str(target),
             ]
-            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15)
+            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=45)
             lines = (p.stdout or "").splitlines()[:max_matches]
             rel_lines = [l.replace(str(src_ro) + "/", "") for l in lines]
             out_text = "\n".join(rel_lines)
@@ -496,8 +585,8 @@ def remote_repo_query(action: str, params: dict) -> dict:
             target = _safe_path(subdir)
             regex = rf"(class|struct|def|void|auto|Tensor|bool|size_t|int|::)\s+.*{sym}\b"
             p = subprocess.run(
-                ["rg", "-n", "--no-heading", "-m", "5", regex, str(target)],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15,
+                ["rg", "-n", "--no-heading", "-m", "5", "--glob", "!*.git/*", "--glob", "!*tests/*", regex, str(target)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=45,
             )
             lines = [l.replace(str(src_ro) + "/", "") for l in (p.stdout or "").splitlines()[:50]]
             out_text = "\n".join(lines)[:max_bytes]
@@ -518,8 +607,8 @@ def remote_repo_query(action: str, params: dict) -> dict:
             existing_roots = [str(r) for r in roots if r.exists()]
             for k in keys:
                 p = subprocess.run(
-                    ["rg", "-n", "--no-heading", "-m", "5", k] + existing_roots,
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15,
+                    ["rg", "-n", "--no-heading", "-m", "5", "--glob", "!*.git/*", "--glob", "!*tests/*", k] + existing_roots,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=45,
                 )
                 hits = [l.replace(str(src_ro) + "/", "") for l in (p.stdout or "").splitlines()[:20]]
                 if hits:
@@ -585,7 +674,9 @@ def eval_on_l4(
         snapshot_download(model_id, local_dir=str(model_dir), ignore_patterns=["*.msgpack", "*.h5", "flax_model*", "tf_model*"])
         vol.commit()
 
-    abi = int(getattr(torch._C, "_GLIBCXX_USE_CXX11_ABI", 1))
+    # InfiniOps CUDA kernels on Ubuntu 22.04 GCC 11 export C++11 ABI=1 symbols;
+    # InfiniLM links against libinfiniops/libinfinirt/libinfiniccl (not libtorch C++), so pin ABI=1.
+    abi = 1
     local_infini = Path("/tmp/infini_root")
     if not (local_infini / "lib").exists():
         if local_infini.exists():

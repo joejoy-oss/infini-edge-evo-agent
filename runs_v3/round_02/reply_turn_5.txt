@@ -1,0 +1,34 @@
+```json
+{
+  "decision": "propose",
+  "proposal": {
+    "hypothesis": "Qwen3 applies RoPE with two separate launches per layer and token. The profiler reports 896 RotaryEmbeddingKernel launches over 16 decode tokens, matching the two calls at q_seq#17. The verified RoPE overload accepts Q and K outputs together and can issue one rotary kernel for both tensors.",
+    "target_hotspot": "csrc/models/qwen3/qwen3_attention.cpp::Qwen3Attention::forward_static_/forward_paged_",
+    "evidence_citations": [
+      "Profiler event void infini::ops::RotaryEmbeddingKernel count 896, self_cuda_ms 2.067",
+      "q_seq#17 csrc/models/qwen3/qwen3_attention.cpp:142-144 and 207-209 read via read_ranges",
+      "q_seq#20 csrc/layers/rotary_embedding/rope.cpp:349-367 read via read_ranges verifies the dual-Q/K RotaryEmbedding overload",
+      "Profiler adjacent RMSNorm/RotaryEmbedding sequence count 448 per direction"
+    ],
+    "falsification_condition": "Reject the candidate if the paired RoPE call still produces two RotaryEmbedding launches, if any frozen oracle output drifts, or if symmetric evaluation fails to reach median TPOT improvement of at least 3.0% with every pair above 0% and no non-target regression above 2.0%.",
+    "expected_effect": "For the packed cos/sin RoPE path, reduce RotaryEmbedding launches from approximately 896 to 448 over the 16-token profile, lowering launch overhead and TPOT while preserving arithmetic, precision, cache behavior, and VRAM usage. The partial-rotary guard prevents an unnecessary self-copy when outputs alias inputs.",
+    "patches": [
+      {
+        "file": "csrc/models/qwen3/qwen3_attention.cpp",
+        "search": "    rotary_emb_->forward(*forward_context.runtime, q_reshaped, pos_ids_for_rope, true);\n    rotary_emb_->forward(*forward_context.runtime, k_reshaped, pos_ids_for_rope, true);",
+        "replace": "    rotary_emb_->forward(*forward_context.runtime, q_reshaped, k_reshaped,\n                         q_reshaped, k_reshaped, pos_ids_for_rope);"
+      },
+      {
+        "file": "csrc/models/qwen3/qwen3_attention.cpp",
+        "search": "    rotary_emb_->forward(*forward_context.runtime, q_reshaped, pos_ids_for_rope, true);\n    rotary_emb_->forward(*forward_context.runtime, k_reshaped, pos_ids_for_rope, true);\n\n    // 5. Attn Backend calculate",
+        "replace": "    rotary_emb_->forward(*forward_context.runtime, q_reshaped, k_reshaped,\n                         q_reshaped, k_reshaped, pos_ids_for_rope);\n\n    // 5. Attn Backend calculate"
+      },
+      {
+        "file": "csrc/layers/rotary_embedding/rope.cpp",
+        "search": "            if (rotary_dim_ < head_dim_) {\n                out->copy_from(runtime, in);\n            }",
+        "replace": "            if (rotary_dim_ < head_dim_ && out->data() != in->data()) {\n                out->copy_from(runtime, in);\n            }"
+      }
+    ]
+  }
+}
+```

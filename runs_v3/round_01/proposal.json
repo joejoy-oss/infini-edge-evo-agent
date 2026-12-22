@@ -1,0 +1,51 @@
+{
+  "round": 1,
+  "attempt": 1,
+  "model": "gpt-6.2-sol",
+  "autonomy_mode": "controller_constrained_zero_hint_loop",
+  "manual_intervention": false,
+  "patch_sha256": "f15356df451a068141d99f66759d63860902b99dc56dc9ff6c51b02393b6fff6",
+  "guard_stats": {
+    "unique_files": [
+      "csrc/layers/linear/dense.hpp"
+    ],
+    "unique_file_count": 1,
+    "diff_lines": 2,
+    "read_files_verified": [
+      "csrc/execution/submit.hpp",
+      "csrc/layers/attention/backends/static_attn.cpp",
+      "csrc/layers/causal_lm_templates/text_model.hpp",
+      "csrc/layers/linear/base_linear.cpp",
+      "csrc/layers/linear/base_linear.hpp",
+      "csrc/layers/linear/dense.hpp",
+      "csrc/layers/linear/fused_linear.cpp",
+      "csrc/layers/linear/linear.cpp",
+      "csrc/layers/normalization/rmsnorm.cpp",
+      "csrc/layers/quantization/base_quantization.cpp",
+      "csrc/layers/quantization/base_quantization.hpp",
+      "csrc/layers/quantization/none_quantization.cpp",
+      "csrc/runtime/tensor.hpp"
+    ],
+    "max_prior_similarity": 0.0,
+    "most_similar_round": null
+  },
+  "spec": {
+    "hypothesis": "The dominant GEMV-like kernels consume 69.6% and 17.3% of CUDA time across 1,696 launches. Dense projections currently force Gemm::DefaultConfig, bypassing the verified implicit tuning path. Routing these Gemm submissions through implicit_config can preserve identical arithmetic while allowing the runtime tuning manager to select a faster batch-size-1 implementation.",
+    "target_hotspot": "csrc/layers/linear/dense.hpp::dense_projection",
+    "evidence_citations": [
+      "Profiler event internal::gemvx::kernel: 1,276 launches, 167.682 ms, 69.6% CUDA share",
+      "Profiler event internal::gemvx::kernel: 420 launches, 41.691 ms, 17.3% CUDA share",
+      "q_seq#10 csrc/layers/linear/dense.hpp:72-76 and 104-107 use Gemm::DefaultConfig for dense projections",
+      "q_seq#14 csrc/execution/submit.hpp:139-145 verifies implicit_config<Gemm>, returning an empty tuning config when tuning is enabled and DefaultConfig otherwise"
+    ],
+    "falsification_condition": "The hypothesis is falsified if correctness drifts on any paired case, if the median TPOT improvement remains below 3.0% with a non-positive worst pair, or if any non-target metric regresses beyond the contract limits.",
+    "expected_effect": "When tuning is enabled, Gemm dispatch may select a faster GEMV implementation, reducing dense-projection CUDA time and launch overhead. With tuning disabled, behavior remains equivalent because implicit_config returns Gemm::DefaultConfig. No precision, tensor shapes, memory ownership, or arithmetic operations change.",
+    "patches": [
+      {
+        "file": "csrc/layers/linear/dense.hpp",
+        "search": "infini::ops::Gemm::DefaultConfig(device)",
+        "replace": "infinilm::execution::implicit_config<infini::ops::Gemm>(device)"
+      }
+    ]
+  }
+}

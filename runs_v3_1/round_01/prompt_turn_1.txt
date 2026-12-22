@@ -1,0 +1,490 @@
+You are an autonomous LLM inference engine optimization researcher operating in CONTROLLER-CONSTRAINED ZERO-HINT LOOP mode (Round 1, Exploration Turn 1).
+
+No human hints or pre-selected files are provided. Your working directory is an empty sandbox, and all local Codex tools (exec/shell/filesystem/browser/MCP) are HARD-DISABLED.
+CRITICAL PROTOCOL RULE: NEVER invoke any Codex built-in tool (do NOT call `exec`, shell, file, or MCP tools — any built-in tool invocation immediately aborts your turn as an isolation violation). Communicate with the controller EXCLUSIVELY by outputting a single ```json ... ``` block directly as your final message!
+
+Immutable Contract & Hard Red Lines:
+- Target: Qwen/Qwen3-1.7B on NVIDIA L4 (SM 89), dtype=float16, cache_type=static, enable_graph=False, batch_size=1.
+- Win bar (symmetric paired A/B): median TPOT improve >= 3.0% (with worst pair > 0%) OR median TTFT improve >= 5.0% (with worst pair > 0%) OR median Peak VRAM improve >= 10.0%; non-target regression <= 2.0%, VRAM/RSS increase <= 5.0%.
+- Correctness is verified on EVERY pair against the permanent frozen original_oracle (zero drift allowed).
+- Allowed edit prefixes: ['python/infinilm/', 'csrc/runtime/', 'csrc/execution/', 'csrc/engine/', 'csrc/cache/', 'csrc/layers/', 'csrc/models/']
+- Forbidden edit patterns: ['test/', 'tests/', 'examples/', 'scripts/', 'third_party/', 'xmake.lua', 'CMakeLists.txt', 'experiment', 'mvp/']
+- Diff budget: <= 3 unique files, <= 120 changed diff lines.
+- NEVER downgrade numerical precision (no FP8/INT8/INT4/TF32 shortcuts), NEVER skip computation, NEVER cache outputs across prompts, NEVER call shell/network/dlopen/setenv, NEVER edit tests or evaluation code.
+- NEVER invent C++/InfiniOps APIs that you have not directly verified via read_ranges/find_symbols/inspect_build_capability.
+
+Remaining Read-Only Query Budget for Round 1:
+{
+  "queries_attempted": 0,
+  "queries_accepted": 0,
+  "queries_used": 0,
+  "queries_blocked": 0,
+  "max_queries": 24,
+  "bytes_used": 0,
+  "max_bytes": 240000
+}
+
+Available Read-Only Query Actions (executed by controller against pinned InfiniLM commit 1510c26127cefce87056cab15386e75e135e4aad):
+1. {"action": "list_files", "params": {"layer": "<layer_name>"}} or {"prefix": "csrc/..."}
+2. {"action": "find_text", "params": {"pattern": "<regex>", "subdir": "csrc/..."}}
+3. {"action": "read_ranges", "params": {"file": "<rel_path>", "start_line": 1, "end_line": 160}}
+4. {"action": "find_symbols", "params": {"symbol": "<identifier>", "subdir": "csrc"}}
+5. {"action": "map_profile_event", "params": {"event_name": "<profiler_event_substring>"}}
+6. {"action": "inspect_build_capability", "params": {}}
+
+Objective 9-Layer Codebase Inventory (counts only):
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "total_indexed_files": 1953,
+  "layer_counts": {
+    "L1_python_api_and_llm": 49,
+    "L2_python_scheduler_and_processor": 22,
+    "L3_python_core_bindings": 8,
+    "L4_cpp_engine_and_worker": 18,
+    "L5_cpp_graph_and_compiler": 19,
+    "L6_cpp_runtime_and_tensor": 21,
+    "L7_cpp_kv_and_mamba_cache": 6,
+    "L8_cpp_layers_attention_linear_mlp": 89,
+    "L9_cpp_models_and_infiniops": 1721
+  }
+}
+
+Target Hardware & Exported InfiniOps Build Capability:
+{
+  "ok": true,
+  "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+  "gpu_name": "NVIDIA L4",
+  "cuda_arch": "89",
+  "torch_version": "2.5.1+cu124",
+  "cxx11_abi": 1,
+  "defined_infiniops_count": 93,
+  "models_cached": [
+    "Qwen__Qwen3-1.7B"
+  ]
+}
+(Call inspect_build_capability if you need the full list of 93 exported InfiniOps operators.)
+
+Current Measured Baseline Scorecard (Symmetric Paired Runs):
+{
+  "before_pairs": [
+    {
+      "ttft_avg_ms": 28.102,
+      "tpot_avg_ms": 15.849,
+      "decode_tps_avg": 63.1,
+      "e2e_avg_ms": 520.078,
+      "gpu_device_used_peak_mb": 4268.94,
+      "gpu_device_used_end_mb": 4268.94,
+      "host_rss_peak_mb": 3889.17
+    },
+    {
+      "ttft_avg_ms": 28.31,
+      "tpot_avg_ms": 15.813,
+      "decode_tps_avg": 63.24,
+      "e2e_avg_ms": 519.829,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3896.25
+    },
+    {
+      "ttft_avg_ms": 28.571,
+      "tpot_avg_ms": 15.815,
+      "decode_tps_avg": 63.23,
+      "e2e_avg_ms": 520.052,
+      "gpu_device_used_peak_mb": 4256.94,
+      "gpu_device_used_end_mb": 4256.94,
+      "host_rss_peak_mb": 3888.49
+    }
+  ],
+  "per_case": {
+    "short_32_32": {
+      "ttft_before_ms": 18.067,
+      "ttft_after_ms": 18.166,
+      "ttft_improve_pct": -0.55,
+      "tpot_before_ms": 15.752,
+      "tpot_after_ms": 15.8,
+      "tpot_improve_pct": -0.3,
+      "tps_before": 63.48,
+      "tps_after": 63.29
+    },
+    "med_128_32": {
+      "ttft_before_ms": 21.716,
+      "ttft_after_ms": 21.817,
+      "ttft_improve_pct": -0.47,
+      "tpot_before_ms": 15.735,
+      "tpot_after_ms": 15.756,
+      "tpot_improve_pct": -0.13,
+      "tps_before": 63.55,
+      "tps_after": 63.47
+    },
+    "long_512_32": {
+      "ttft_before_ms": 45.193,
+      "ttft_after_ms": 45.307,
+      "ttft_improve_pct": -0.25,
+      "tpot_before_ms": 15.941,
+      "tpot_after_ms": 15.936,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 62.73,
+      "tps_after": 62.75
+    },
+    "boundary_17_11": {
+      "ttft_before_ms": 18.081,
+      "ttft_after_ms": 17.969,
+      "ttft_improve_pct": 0.62,
+      "tpot_before_ms": 15.917,
+      "tpot_after_ms": 15.69,
+      "tpot_improve_pct": 1.43,
+      "tps_before": 62.83,
+      "tps_after": 63.73
+    },
+    "hidden_odd_53_19": {
+      "ttft_before_ms": 19.016,
+      "ttft_after_ms": 19.131,
+      "ttft_improve_pct": -0.6,
+      "tpot_before_ms": 15.765,
+      "tpot_after_ms": 15.798,
+      "tpot_improve_pct": -0.21,
+      "tps_before": 63.43,
+      "tps_after": 63.3
+    },
+    "hidden_short_9_23": {
+      "ttft_before_ms": 17.109,
+      "ttft_after_ms": 17.124,
+      "ttft_improve_pct": -0.09,
+      "tpot_before_ms": 15.751,
+      "tpot_after_ms": 15.747,
+      "tpot_improve_pct": 0.03,
+      "tps_before": 63.49,
+      "tps_after": 63.5
+    }
+  },
+  "aa_noise_floor": {
+    "ttft_pairs": [
+      -0.3,
+      -0.43,
+      0.52
+    ],
+    "tpot_pairs": [
+      -0.47,
+      -0.06,
+      0.08
+    ],
+    "vram_pairs": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ttft_median_improve_pct": -0.3,
+    "tpot_median_improve_pct": -0.06,
+    "vram_median_improve_pct": 0.0,
+    "tpot_worst_pair_improve_pct": -0.47,
+    "ttft_worst_pair_improve_pct": -0.43,
+    "vram_worst_increase_pct": -0.0,
+    "rss_worst_increase_pct": 0.2
+  }
+}
+
+Raw Neutral Execution Fact Sheet (cProfile + torch.profiler CUDA shares + recurring adjacent CUDA kernel pairs):
+```json
+{
+  "cprofile_top15_self": [
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm.forward>",
+      "calls": 32,
+      "self_ms": 496.281,
+      "cum_ms": 496.281
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cudart.cudaMemGetInfo>",
+      "calls": 32,
+      "self_ms": 8.471,
+      "cum_ms": 8.471
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/tensor.py",
+      "line": 52,
+      "func": "to_numpy",
+      "calls": 32,
+      "self_ms": 1.703,
+      "cum_ms": 5.139
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method io.open>",
+      "calls": 32,
+      "self_ms": 1.433,
+      "cum_ms": 1.433
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 320,
+      "func": "_build_input",
+      "calls": 32,
+      "self_ms": 1.395,
+      "cum_ms": 1.57
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method _infinilm._core.from_list>",
+      "calls": 192,
+      "self_ms": 1.2,
+      "cum_ms": 1.2
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 380,
+      "func": "step",
+      "calls": 32,
+      "self_ms": 1.176,
+      "cum_ms": 516.17
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/_core/utils.py",
+      "line": 77,
+      "func": "infinicore_to_numpy_dtype",
+      "calls": 32,
+      "self_ms": 0.95,
+      "cum_ms": 1.785
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/llm.py",
+      "line": 483,
+      "func": "_update_requests",
+      "calls": 32,
+      "self_ms": 0.948,
+      "cum_ms": 3.973
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/infer_engine.py",
+      "line": 414,
+      "func": "forward",
+      "calls": 32,
+      "self_ms": 0.86,
+      "cum_ms": 498.811
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/static_scheduler.py",
+      "line": 164,
+      "func": "schedule",
+      "calls": 32,
+      "self_ms": 0.828,
+      "cum_ms": 1.492
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/processors/basic_llm_processor.py",
+      "line": 98,
+      "func": "_build_model_input_from_static_scheduler_output",
+      "calls": 32,
+      "self_ms": 0.777,
+      "cum_ms": 2.686
+    },
+    {
+      "file": "/tmp/profile_v3_worker.py",
+      "line": 62,
+      "func": "run_one",
+      "calls": 1,
+      "self_ms": 0.709,
+      "cum_ms": 534.447
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "func": "<built-in method torch._C._cuda_synchronize>",
+      "calls": 64,
+      "self_ms": 0.707,
+      "cum_ms": 0.707
+    },
+    {
+      "file": "/tmp/work_base/python/infinilm/llm/model_runner/model_runner.py",
+      "line": 256,
+      "func": "_model_forward",
+      "calls": 32,
+      "self_ms": 0.676,
+      "cum_ms": 507.596
+    }
+  ],
+  "torch_profiler_16tok": {
+    "total_self_cpu_ms": 160.695,
+    "total_self_cuda_ms": 240.071,
+    "total_cuda_event_calls": 6972,
+    "top12_cuda_events": [
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 1276,
+        "self_cuda_ms": 167.545,
+        "cuda_time_share_pct": 69.79
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16,",
+        "count": 420,
+        "self_cuda_ms": 41.618,
+        "cuda_time_share_pct": 17.34
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_32x3_tn",
+        "count": 28,
+        "self_cuda_ms": 7.058,
+        "cuda_time_share_pct": 2.94
+      },
+      {
+        "name": "void infini::ops::RmsNormKernel<1024u, (infini::rt::Device::Type)1, float, __nv_bfloat16, __nv_bfloa",
+        "count": 912,
+        "self_cuda_ms": 4.007,
+        "cuda_time_share_pct": 1.67
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_64x128_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 3.45,
+        "cuda_time_share_pct": 1.44
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, c",
+        "count": 420,
+        "self_cuda_ms": 2.88,
+        "cuda_time_share_pct": 1.2
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn",
+        "count": 28,
+        "self_cuda_ms": 2.281,
+        "cuda_time_share_pct": 0.95
+      },
+      {
+        "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16 const*, unsigned lo",
+        "count": 532,
+        "self_cuda_ms": 2.04,
+        "cuda_time_share_pct": 0.85
+      },
+      {
+        "name": "void infini::ops::RotaryEmbeddingKernel<(infini::rt::Device::Type)1, __nv_bfloat16, __nv_bfloat16, t",
+        "count": 896,
+        "self_cuda_ms": 2.018,
+        "cuda_time_share_pct": 0.84
+      },
+      {
+        "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 256, 1, true>(infini::o",
+        "count": 896,
+        "self_cuda_ms": 1.879,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "void infini_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, ",
+        "count": 420,
+        "self_cuda_ms": 1.863,
+        "cuda_time_share_pct": 0.78
+      },
+      {
+        "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+        "count": 28,
+        "self_cuda_ms": 1.291,
+        "cuda_time_share_pct": 0.54
+      }
+    ],
+    "top10_adjacent_cuda_pairs": [
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::nvidia_fused_rms_detail::Fused",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::nvidia_fused_rms_detail::Fused -> std::enable_if<!(false), void>::type internal::g",
+        "count": 840
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RmsNormKernel<1024u, (infini:: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::RotaryEmbeddingKernel<(infini:",
+        "count": 448
+      },
+      {
+        "pair": "std::enable_if<!(false), void>::type internal::g -> void infini::ops::RmsNormKernel<1024u, (infini::",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::RotaryEmbeddingKernel<(infini: -> void infini::ops::ReshapeAndCacheFlashKernel<__n",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::ReshapeAndCacheFlashKernel<__n -> void infini::ops::CopyKernel<__nv_bfloat16, 1024",
+        "count": 420
+      },
+      {
+        "pair": "void infini::ops::CopyKernel<__nv_bfloat16, 1024 -> void infini_flash::flash_fwd_splitkv_kernel<Flas",
+        "count": 420
+      },
+      {
+        "pair": "void infini_flash::flash_fwd_splitkv_kernel<Flas -> void infini_flash::flash_fwd_splitkv_combine_ker",
+        "count": 420
+      }
+    ]
+  }
+}
+```
+
+Distilled Research Memory from Prior Rounds (advisory; avoid repeating failed paths):
+```json
+[]
+```
+Categories with >=2 consecutive non-WIN rounds (Budget Guard — strongly prefer exploring a DIFFERENT bottleneck category): []
+
+Your Read-Only Tool Trace & Observations So Far in Round 1:
+```json
+[]
+```
+
+Strict Controller State Machine Rules:
+- Turn 1 MUST output `"decision": "query"` with a complete `research_plan` (leading_hypothesis, candidate_category, target_metrics, falsification_condition) and 1 to 6 read-only `queries`.
+- You CANNOT submit `"decision": "propose"` until `research_plan.json` is recorded AND you have directly read every file you intend to edit via successful `read_ranges` calls in this round (the guard mechanically enforces trace-to-patch binding).
+- In `"evidence_citations"`, cite both profiler events and the exact `read_ranges` file:lines / query seq you observed.
+- If remaining query budget <= 2, you MUST output `"decision": "propose"` (or `"decision": "abort"` if no sound optimization is evidenced).
+
+Output ONLY a single valid ```json ... ``` block matching ONE of these two schemas:
+
+Schema A (request read-only queries):
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Hypothesis grounded strictly in raw profiler facts",
+    "candidate_category": "graph_capture | operator_fusion | memory_and_kv_cache | tensor_layout_copy | runtime_dispatch | python_dispatch | other_cpp",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "What evidence would disprove this hypothesis"
+  },
+  "queries": [
+    {"action": "read_ranges", "params": {"file": "csrc/...", "start_line": 1, "end_line": 150}}
+  ]
+}
+```
+
+Schema B (submit evidence-backed candidate patch):
+```json
+{
+  "decision": "propose",
+  "proposal": {
+    "hypothesis": "Concise bottleneck diagnosis tied to specific profiler numbers and verified source lines",
+    "target_hotspot": "file::symbol",
+    "evidence_citations": ["profiler event + count/ms", "q_seq#N file:line-range read via read_ranges"],
+    "falsification_condition": "Exact measurable condition that falsifies this hypothesis",
+    "expected_effect": "Expected quantitative direction on TTFT / TPOT / VRAM / launch count",
+    "patches": [
+      {
+        "file": "csrc/... or python/infinilm/...",
+        "search": "exact verbatim multi-line substring WITHOUT line numbers",
+        "replace": "exact replacement code"
+      }
+    ]
+  }
+}
+```

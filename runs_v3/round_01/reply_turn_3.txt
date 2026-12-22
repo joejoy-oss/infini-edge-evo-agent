@@ -1,0 +1,56 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Decode latency is dominated by dense linear projections dispatched through Gemm, whose GEMV-like CUDA kernels consume 69.6% and 17.3% of CUDA time across 1,696 launches. The editable dense and quantization forwarding path may issue separate Gemm and bias-add operations or select a reducible dispatch path for batch_size=1.",
+    "candidate_category": "runtime_dispatch",
+    "target_metrics": [
+      "TPOT",
+      "TTFT",
+      "VRAM"
+    ],
+    "falsification_condition": "The hypothesis is falsified if the dense quantization path forwards directly to a fixed optimized Gemm implementation with no batch-size-1 dispatch choice or reducible projection sequence, or if bias composition is already fused and no allowed source path can reduce launches without changing numerical behavior."
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/quantization/none_quantization.cpp",
+        "start_line": 1,
+        "end_line": 240
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/quantization/base_quantization.cpp",
+        "start_line": 1,
+        "end_line": 180
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/quantization/base_quantization.hpp",
+        "start_line": 1,
+        "end_line": 220
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/execution/submit.hpp",
+        "start_line": 1,
+        "end_line": 240
+      }
+    },
+    {
+      "action": "find_text",
+      "params": {
+        "pattern": "dense_projection|Gemm::DefaultConfig|optional<.*bias|Add::DefaultConfig",
+        "subdir": "csrc/layers"
+      }
+    }
+  ]
+}
+```

@@ -1,0 +1,53 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "Decode latency is dominated by repeated GEMV-like matrix operations, which account for 69.6% and 17.3% of CUDA time across 1,696 launches. The editable linear-layer dispatch may issue separate projection operations or select a suboptimal operator path for batch_size=1, so a verified source-level dispatch or fusion change could reduce TPOT and launch overhead without changing precision.",
+    "candidate_category": "runtime_dispatch",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "The hypothesis is falsified if the linear-layer source only forwards to an unavoidable optimized operator with no batch-size-1 dispatch choice or reducible launch sequence, or if the dominant GEMV events originate outside the allowed edit prefixes."
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/base_linear.cpp",
+        "start_line": 1,
+        "end_line": 354
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/base_linear.hpp",
+        "start_line": 1,
+        "end_line": 120
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/linear.cpp",
+        "start_line": 1,
+        "end_line": 109
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/fused_linear.cpp",
+        "start_line": 1,
+        "end_line": 306
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/linear/dense.hpp",
+        "start_line": 1,
+        "end_line": 126
+      }
+    }
+  ]
+}
+```

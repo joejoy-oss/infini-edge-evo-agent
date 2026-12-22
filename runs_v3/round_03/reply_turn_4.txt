@@ -1,0 +1,29 @@
+```json
+{
+  "decision": "query",
+  "research_plan": {
+    "leading_hypothesis": "The dominant gemvx workload is reached through NoneQuantization::forward, which may perform redundant contiguity handling or tensor materialization before every packed QKV and GateUp projection. Removing only proven no-op layout work could reduce repeated dispatch overhead while preserving the existing GEMM path and numerical behavior.",
+    "candidate_category": "tensor_layout_copy",
+    "target_metrics": ["TPOT", "TTFT", "VRAM"],
+    "falsification_condition": "Source inspection shows that NoneQuantization::forward already avoids all redundant contiguous or copy operations for the target static FP16 path, or that removing any operation would change required layout, dtype, aliasing, or correctness behavior."
+  },
+  "queries": [
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/quantization/none_quantization.cpp",
+        "start_line": 1,
+        "end_line": 130
+      }
+    },
+    {
+      "action": "read_ranges",
+      "params": {
+        "file": "csrc/layers/quantization/base_quantization.cpp",
+        "start_line": 1,
+        "end_line": 120
+      }
+    }
+  ]
+}
+```
