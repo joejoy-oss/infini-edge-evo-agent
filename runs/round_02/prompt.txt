@@ -1,0 +1,3053 @@
+You are an autonomous LLM inference engine optimization agent for InfiniLM (Round 2).
+Round Focus Guidance (derived from measured profiler data):
+Round 1 touched python/infinilm/infer_engine.py::InferEngine.generate and got STOP because LLM.generate() calls InferEngine.forward() directly and >97% of runtime is inside C++ (245 ms of 251 ms). The CUDA profiler on med_128_32 (16 tokens x 24 layers = 384 layer-steps) reveals 6536 total CUDA launches, 93.8 ms CPU dispatch overhead, and 1608 calls to CopyKernel<__nv_bfloat16> (5.84 ms GPU + heavy launch/allocation overhead). Inspect static_attn.cpp and attention.cpp carefully to eliminate genuinely redundant GPU contiguous()/CopyKernel launches, wasted prefill work when FlashAttnVarlenFunc is unavailable on this GPU, and redundant per-layer host/device overhead while preserving 100% exact math and supporting all batch_size and seq_len values.
+
+
+Strict Rules:
+1. You may ONLY propose SEARCH/REPLACE patches inside allowed prefixes: ['python/infinilm/', 'csrc/'].
+2. You MUST NOT touch any forbidden paths: ['test/', 'examples/', 'scripts/', 'experiment.json', 'mvp/'].
+3. You MUST preserve exact greedy decoding correctness (fp16, temperature=0, top_k=1, >= 98% token match, exact boundary shape 17->11).
+4. You MUST NOT downgrade numerical precision (no TF32/FP8/INT8/INT4 shortcuts), skip computation, or cache outputs across prompts.
+5. Focus on ONE concrete, high-impact hotspot directly evidenced by the measured profiling data below (e.g., Python/pybind11 dispatch overhead, redundant tensor copies/conversions, scheduler overhead, memory allocations, KV cache bookkeeping, or decode step overhead).
+6. Each `search` string MUST match the exact verbatim substring in the provided source file ONCE (do not invent code or omit indentation).
+7. Prefer minimal, surgical, low-risk patches that directly target the measured bottleneck. Do NOT repeat failed ideas from prior rounds.
+
+Target Contract Summary:
+- Model: Qwen/Qwen2.5-0.5B-Instruct (proxy_only=True)
+- Hardware: Tesla T4 (SM 75), dtype=float16, batch_size=1
+- Win bar: TPOT improve >= 3.0% OR TTFT improve >= 5.0% OR VRAM improve >= 10.0%, with non-target regression <= 2.0%.
+
+Measured Baseline & Current Profiling Data:
+```json
+{
+  "static_eager": {
+    "config": "static_eager",
+    "load_s": 23.911,
+    "memory": {
+      "gpu_allocated_peak_mb": 0.0,
+      "gpu_reserved_peak_mb": 0.0,
+      "host_rss_peak_mb": 1185.37
+    },
+    "cases": {
+      "short_32_32": {
+        "input_len": 32,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 29.903,
+        "ttft_p95_ms": 30.68,
+        "tpot_median_ms": 6.443,
+        "tpot_p95_ms": 6.542,
+        "decode_tok_per_s": 155.21,
+        "e2e_median_ms": 230.003,
+        "sample_text": " Explain why memory bandwidth limits autoregressive LLM decoding on edge devices. Explain why memory bandwidth limits autoregressive LLM decoding on edge device"
+      },
+      "med_128_32": {
+        "input_len": 128,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 44.909,
+        "ttft_p95_ms": 45.707,
+        "tpot_median_ms": 6.811,
+        "tpot_p95_ms": 6.982,
+        "decode_tok_per_s": 146.82,
+        "e2e_median_ms": 256.287,
+        "sample_text": ", memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps. Summarize key optimization levers for edge LLM inference engines including K"
+      },
+      "long_512_32": {
+        "input_len": 512,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 177.154,
+        "ttft_p95_ms": 178.252,
+        "tpot_median_ms": 7.486,
+        "tpot_p95_ms": 8.124,
+        "decode_tok_per_s": 133.58,
+        "e2e_median_ms": 411.697,
+        "sample_text": " the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge hardware with limite"
+      },
+      "boundary_17_11": {
+        "input_len": 17,
+        "output_len": 11,
+        "generated_len": 11,
+        "ttft_median_ms": 29.527,
+        "ttft_p95_ms": 29.892,
+        "tpot_median_ms": 6.478,
+        "tpot_p95_ms": 6.614,
+        "decode_tok_per_s": 154.37,
+        "e2e_median_ms": 94.078,
+        "sample_text": " 100. 101, "
+      }
+    },
+    "oracle_tokens": {
+      "short_32_32": {
+        "prompt_ids": [
+          840,
+          20772,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          840,
+          20772,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13
+        ],
+        "output_ids": [
+          81917,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          81917,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          81917,
+          3170
+        ]
+      },
+      "med_128_32": {
+        "prompt_ids": [
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508
+        ],
+        "output_ids": [
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          8116,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500
+        ]
+      },
+      "long_512_32": {
+        "prompt_ids": [
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856
+        ],
+        "output_ids": [
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          1527,
+          55856,
+          279,
+          5068
+        ]
+      },
+      "boundary_17_11": {
+        "prompt_ids": [
+          852,
+          2326,
+          10250,
+          5109,
+          7046,
+          1091,
+          220,
+          16,
+          15,
+          15,
+          13,
+          852,
+          2326,
+          10250,
+          5109,
+          7046,
+          1091
+        ],
+        "output_ids": [
+          220,
+          16,
+          15,
+          15,
+          13,
+          220,
+          16,
+          15,
+          16,
+          11,
+          220
+        ]
+      }
+    },
+    "standing_broken_control": {
+      "match_ratio": 0.0,
+      "caught": true
+    },
+    "perf_detail": {
+      "cprofile_top15_self": [
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+          "line": 414,
+          "func": "forward",
+          "calls": 32,
+          "self_ms": 246.9,
+          "cum_ms": 248.641
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+          "line": 320,
+          "func": "_build_input",
+          "calls": 32,
+          "self_ms": 0.951,
+          "cum_ms": 1.1
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method _infinilm._core.from_list>",
+          "calls": 192,
+          "self_ms": 0.651,
+          "cum_ms": 0.651
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/llm/llm.py",
+          "line": 483,
+          "func": "_update_requests",
+          "calls": 32,
+          "self_ms": 0.618,
+          "cum_ms": 2.553
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/utils.py",
+          "line": 77,
+          "func": "infinicore_to_numpy_dtype",
+          "calls": 32,
+          "self_ms": 0.551,
+          "cum_ms": 1.152
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 31,
+          "func": "data_ptr",
+          "calls": 32,
+          "self_ms": 0.551,
+          "cum_ms": 251.478
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/processors/basic_llm_processor.py",
+          "line": 98,
+          "func": "_build_model_input_from_static_scheduler_output",
+          "calls": 32,
+          "self_ms": 0.537,
+          "cum_ms": 1.624
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 52,
+          "func": "to_numpy",
+          "calls": 32,
+          "self_ms": 0.529,
+          "cum_ms": 253.032
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/llm/static_scheduler.py",
+          "line": 164,
+          "func": "schedule",
+          "calls": 32,
+          "self_ms": 0.47,
+          "cum_ms": 0.87
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method torch._C._cuda_synchronize>",
+          "calls": 64,
+          "self_ms": 0.448,
+          "cum_ms": 0.448
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 37,
+          "func": "is_contiguous",
+          "calls": 32,
+          "self_ms": 0.317,
+          "cum_ms": 0.781
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method builtins.hash>",
+          "calls": 384,
+          "self_ms": 0.273,
+          "cum_ms": 0.273
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/device.py",
+          "line": 48,
+          "func": "_from_underlying",
+          "calls": 32,
+          "self_ms": 0.271,
+          "cum_ms": 0.293
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method builtins.isinstance>",
+          "calls": 1058,
+          "self_ms": 0.258,
+          "cum_ms": 0.314
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<method 'decode' of 'tokenizers.Tokenizer' objects>",
+          "calls": 32,
+          "self_ms": 0.25,
+          "cum_ms": 0.25
+        }
+      ],
+      "torch_profiler_16tok": {
+        "total_self_cpu_ms": 97.283,
+        "total_self_cuda_ms": 129.292,
+        "total_cuda_event_calls": 6536,
+        "top10_cuda_events": [
+          {
+            "name": "void gemv2T_kernel_val<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, fl",
+            "count": 1080,
+            "self_cuda_ms": 35.235,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4",
+            "count": 120,
+            "self_cuda_ms": 30.512,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16",
+            "count": 16,
+            "self_cuda_ms": 21.104,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bflo",
+            "count": 360,
+            "self_cuda_ms": 14.025,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::SoftmaxInfinilmKernel<1024u, (infini::rt::Device::Type)1, __nv",
+            "count": 384,
+            "self_cuda_ms": 7.185,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, false, false, 6, ",
+            "count": 384,
+            "self_cuda_ms": 6.74,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16",
+            "count": 1608,
+            "self_cuda_ms": 5.991,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 128",
+            "count": 768,
+            "self_cuda_ms": 2.355,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::AddKernel<(infini::rt::Device::Type)1, __nv_bfloat16, 1024u>(_",
+            "count": 408,
+            "self_cuda_ms": 1.768,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void gemmSN_TN_kernel<float, 128, 16, 2, 4, 8, 9, false, cublasGemvTensorStrided",
+            "count": 360,
+            "self_cuda_ms": 1.252,
+            "self_cpu_ms": 0.0
+          }
+        ]
+      }
+    }
+  },
+  "static_graph": {
+    "config": "static_graph",
+    "load_s": 1.005,
+    "memory": {
+      "gpu_allocated_peak_mb": 0.0,
+      "gpu_reserved_peak_mb": 0.0,
+      "host_rss_peak_mb": 1207.89
+    },
+    "cases": {
+      "short_32_32": {
+        "input_len": 32,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 29.945,
+        "ttft_p95_ms": 30.701,
+        "tpot_median_ms": 6.682,
+        "tpot_p95_ms": 7.097,
+        "decode_tok_per_s": 149.65,
+        "e2e_median_ms": 238.903,
+        "sample_text": " Explain why memory bandwidth limits autoregressive LLM decoding on edge devices. Explain why memory bandwidth limits autoregressive LLM decoding on edge device"
+      },
+      "med_128_32": {
+        "input_len": 128,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 45.421,
+        "ttft_p95_ms": 45.8,
+        "tpot_median_ms": 6.975,
+        "tpot_p95_ms": 7.213,
+        "decode_tok_per_s": 143.36,
+        "e2e_median_ms": 262.725,
+        "sample_text": ", memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps. Summarize key optimization levers for edge LLM inference engines including K"
+      },
+      "long_512_32": {
+        "input_len": 512,
+        "output_len": 32,
+        "generated_len": 32,
+        "ttft_median_ms": 181.062,
+        "ttft_p95_ms": 182.2,
+        "tpot_median_ms": 7.615,
+        "tpot_p95_ms": 8.316,
+        "decode_tok_per_s": 131.33,
+        "e2e_median_ms": 420.498,
+        "sample_text": " the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge hardware with limite"
+      },
+      "boundary_17_11": {
+        "input_len": 17,
+        "output_len": 11,
+        "generated_len": 11,
+        "ttft_median_ms": 29.092,
+        "ttft_p95_ms": 29.488,
+        "tpot_median_ms": 6.759,
+        "tpot_p95_ms": 7.304,
+        "decode_tok_per_s": 147.96,
+        "e2e_median_ms": 97.114,
+        "sample_text": " 100. 101, "
+      }
+    },
+    "oracle_tokens": {
+      "short_32_32": {
+        "prompt_ids": [
+          840,
+          20772,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          840,
+          20772,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13
+        ],
+        "output_ids": [
+          81917,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          81917,
+          3170,
+          4938,
+          33394,
+          13388,
+          3078,
+          460,
+          46719,
+          444,
+          10994,
+          47116,
+          389,
+          6821,
+          7611,
+          13,
+          81917,
+          3170
+        ]
+      },
+      "med_128_32": {
+        "prompt_ids": [
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508,
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          9190,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500,
+          6789,
+          11,
+          5675,
+          36508
+        ],
+        "output_ids": [
+          11,
+          4938,
+          74410,
+          11,
+          323,
+          17719,
+          13027,
+          4686,
+          7658,
+          1027,
+          6845,
+          31015,
+          3941,
+          16895,
+          7354,
+          13,
+          8116,
+          5612,
+          551,
+          1376,
+          25262,
+          512,
+          3004,
+          369,
+          6821,
+          444,
+          10994,
+          44378,
+          21106,
+          2670,
+          84648,
+          6500
+        ]
+      },
+      "long_512_32": {
+        "prompt_ids": [
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856,
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          2082,
+          55856
+        ],
+        "output_ids": [
+          279,
+          5068,
+          17452,
+          315,
+          855,
+          7559,
+          19041,
+          3078,
+          460,
+          46719,
+          16895,
+          304,
+          62379,
+          4128,
+          4119,
+          26075,
+          389,
+          4938,
+          14859,
+          57727,
+          6821,
+          11773,
+          448,
+          7199,
+          17102,
+          70771,
+          33394,
+          13,
+          1527,
+          55856,
+          279,
+          5068
+        ]
+      },
+      "boundary_17_11": {
+        "prompt_ids": [
+          852,
+          2326,
+          10250,
+          5109,
+          7046,
+          1091,
+          220,
+          16,
+          15,
+          15,
+          13,
+          852,
+          2326,
+          10250,
+          5109,
+          7046,
+          1091
+        ],
+        "output_ids": [
+          220,
+          16,
+          15,
+          15,
+          13,
+          220,
+          16,
+          15,
+          16,
+          11,
+          220
+        ]
+      }
+    },
+    "standing_broken_control": {
+      "match_ratio": 0.0,
+      "caught": true
+    },
+    "perf_detail": {
+      "cprofile_top15_self": [
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+          "line": 414,
+          "func": "forward",
+          "calls": 32,
+          "self_ms": 256.812,
+          "cum_ms": 258.58
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+          "line": 320,
+          "func": "_build_input",
+          "calls": 32,
+          "self_ms": 0.942,
+          "cum_ms": 1.086
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method _infinilm._core.from_list>",
+          "calls": 192,
+          "self_ms": 0.818,
+          "cum_ms": 0.818
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/llm/llm.py",
+          "line": 483,
+          "func": "_update_requests",
+          "calls": 32,
+          "self_ms": 0.621,
+          "cum_ms": 2.542
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/utils.py",
+          "line": 77,
+          "func": "infinicore_to_numpy_dtype",
+          "calls": 32,
+          "self_ms": 0.563,
+          "cum_ms": 1.163
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 31,
+          "func": "data_ptr",
+          "calls": 32,
+          "self_ms": 0.524,
+          "cum_ms": 261.396
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 52,
+          "func": "to_numpy",
+          "calls": 32,
+          "self_ms": 0.508,
+          "cum_ms": 262.889
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method torch._C._cuda_synchronize>",
+          "calls": 64,
+          "self_ms": 0.489,
+          "cum_ms": 0.489
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/llm/static_scheduler.py",
+          "line": 164,
+          "func": "schedule",
+          "calls": 32,
+          "self_ms": 0.47,
+          "cum_ms": 0.84
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/processors/basic_llm_processor.py",
+          "line": 98,
+          "func": "_build_model_input_from_static_scheduler_output",
+          "calls": 32,
+          "self_ms": 0.424,
+          "cum_ms": 1.661
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+          "line": 37,
+          "func": "is_contiguous",
+          "calls": 32,
+          "self_ms": 0.312,
+          "cum_ms": 0.771
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method torch._C._cuda_getDevice>",
+          "calls": 64,
+          "self_ms": 0.282,
+          "cum_ms": 0.282
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<built-in method builtins.hash>",
+          "calls": 384,
+          "self_ms": 0.27,
+          "cum_ms": 0.27
+        },
+        {
+          "file": "/tmp/InfiniLM/python/infinilm/_core/device.py",
+          "line": 48,
+          "func": "_from_underlying",
+          "calls": 32,
+          "self_ms": 0.262,
+          "cum_ms": 0.282
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "func": "<method 'decode' of 'tokenizers.Tokenizer' objects>",
+          "calls": 32,
+          "self_ms": 0.261,
+          "cum_ms": 0.261
+        }
+      ],
+      "torch_profiler_16tok": {
+        "total_self_cpu_ms": 93.086,
+        "total_self_cuda_ms": 135.687,
+        "total_cuda_event_calls": 6536,
+        "top10_cuda_events": [
+          {
+            "name": "void gemv2T_kernel_val<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, fl",
+            "count": 1080,
+            "self_cuda_ms": 35.508,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4",
+            "count": 120,
+            "self_cuda_ms": 34.403,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16",
+            "count": 16,
+            "self_cuda_ms": 21.104,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bflo",
+            "count": 360,
+            "self_cuda_ms": 14.163,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::SoftmaxInfinilmKernel<1024u, (infini::rt::Device::Type)1, __nv",
+            "count": 384,
+            "self_cuda_ms": 8.008,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, false, false, 6, ",
+            "count": 384,
+            "self_cuda_ms": 7.124,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16",
+            "count": 1608,
+            "self_cuda_ms": 6.372,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 128",
+            "count": 768,
+            "self_cuda_ms": 2.481,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void infini::ops::AddKernel<(infini::rt::Device::Type)1, __nv_bfloat16, 1024u>(_",
+            "count": 408,
+            "self_cuda_ms": 1.892,
+            "self_cpu_ms": 0.0
+          },
+          {
+            "name": "void gemmSN_TN_kernel<float, 128, 16, 2, 4, 8, 9, false, cublasGemvTensorStrided",
+            "count": 360,
+            "self_cuda_ms": 1.32,
+            "self_cpu_ms": 0.0
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+Prior Rounds Ledger (avoid repeating failed/stopped approaches):
+```json
+[
+  {
+    "round": 1,
+    "hypothesis": "Decode metadata is rebuilt through six from_list calls on every generation step. The profiler records 192 from_list calls across 32 steps and repeated scheduler/input construction, so reusing host-backed metadata buffers for single-token decode can reduce per-step allocation and pybind dispatch overhead without changing tensor values or precision.",
+    "target_hotspot": "python/infinilm/infer_engine.py::InferEngine.generate",
+    "touched_files": [
+      "python/infinilm/infer_engine.py",
+      "python/infinilm/infer_engine.py"
+    ],
+    "verdict": "STOP",
+    "reasons": [
+      "Correct but below win bar (TPOT -0.93%, TTFT -2.06%, VRAM +0.00%)"
+    ],
+    "delta_pct": {
+      "ttft_improve_pct": -2.06,
+      "tpot_improve_pct": -0.93,
+      "vram_improve_pct": 0.0,
+      "vram_increase_pct": 0.0,
+      "rss_increase_pct": -0.65
+    }
+  }
+]
+```
+
+Editable Source Files (at pinned InfiniLM commit 1510c26127cefce87056cab15386e75e135e4aad):
+=== FILE: csrc/layers/attention/backends/static_attn.cpp (507 lines) ===
+```cpp
+#include "static_attn.hpp"
+#include "../../../execution/paged_cache_checks.hpp"
+#include "../../../execution/submit.hpp"
+#include "../../../utils.hpp"
+#include "../attention_checks.hpp"
+#include "attention_layer.hpp"
+#include "runtime/runtime.hpp"
+#include <algorithm>
+#include <base/flash_attn_varlen_func.h>
+#include <base/gemm.h>
+#include <base/reshape_and_cache_flash.h>
+#include <cstring>
+#include <limits>
+#include <stdexcept>
+
+namespace infinilm::layers::attention::backends {
+namespace {
+
+size_t sequence_length_from_metadata(
+    infinilm::runtime::Runtime &runtime,
+    const std::optional<size_t> &snapshot,
+    const std::optional<infinilm::runtime::Tensor> &lengths) {
+    if (snapshot.has_value()) {
+        return snapshot.value();
+    }
+
+    ASSERT(lengths.has_value());
+    const auto &tensor = lengths.value();
+    if (tensor->dtype() != infinilm::runtime::DataType::kInt32 || tensor->numel() == 0) {
+        throw std::invalid_argument("Static Attention requires nonempty int32 sequence lengths");
+    }
+    int32_t length = 0;
+    if (tensor->device().type() == infinilm::runtime::Device::Type::kCpu) {
+        std::memcpy(&length, tensor->data(), sizeof(length));
+    } else if (tensor->device() == runtime.device()) {
+        runtime.memcpyD2H(&length, tensor->data(), sizeof(length));
+    } else {
+        throw std::invalid_argument("Static Attention sequence lengths belong to another device");
+    }
+    if (length < 0) {
+        throw std::invalid_argument("Static Attention sequence lengths must be nonnegative");
+    }
+    return static_cast<size_t>(length);
+}
+
+} // namespace
+
+StaticAttentionImpl::StaticAttentionImpl(size_t num_heads,
+                                         size_t head_size,
+                                         float scale,
+                                         size_t num_kv_heads,
+                                         size_t layer_idx,
+                                         infinilm::quantization::KVQuantAlgo kv_quant_scheme)
+    : num_heads_(num_heads),
+      head_size_(head_size),
+      scale_(scale),
+      num_kv_heads_(num_kv_heads),
+      layer_idx_(layer_idx),
+      head_dim_(head_size), kv_quant_scheme_(kv_quant_scheme) {}
+
+infinilm::runtime::Tensor StaticAttentionImpl::forward(const AttentionLayer &layer,
+                                                       infinilm::runtime::Tensor &q_rope,
+                                                       infinilm::runtime::Tensor &k_reshaped,
+                                                       infinilm::runtime::Tensor &v_reshaped,
+                                                       infinilm::runtime::Tensor &kv_cache,
+                                                       const infinilm::global_state::AttentionMetadata &attn_metadata,
+                                                       infinilm::runtime::Runtime &runtime) const {
+    runtime.assertOwnerThread();
+    if (runtime.device() != q_rope->device() || runtime.device() != kv_cache->device()) {
+        throw std::invalid_argument("Static Attention Runtime and tensor devices differ");
+    }
+
+    auto k_scale = layer.get_k_scale();
+    auto v_scale = layer.get_v_scale();
+    if (infinilm::quantization::KVQuantAlgo::NONE != this->kv_quant_scheme_) {
+        infinilm::KVQuantUtils::quantize(
+            runtime, k_reshaped, v_reshaped,
+            this->kv_quant_scheme_,
+            k_scale,
+            v_scale);
+    }
+
+    auto q_reshaped = q_rope->permute({0, 2, 1, 3});     // [bs, n_q_head, seq_len, head_dim]
+    auto k_permuted = k_reshaped->permute({0, 2, 1, 3}); // [bs, n_kv_head, seq_len, head_dim]
+    auto v_permuted = v_reshaped->permute({0, 2, 1, 3}); // [bs, n_kv_head, seq_len, head_dim]
+
+    //  Prepare Attn
+    auto shape = q_reshaped->shape();
+    size_t batch_size = shape[0];
+    size_t seq_len = shape[2];
+    size_t value_head_dim = v_reshaped->size(3);
+
+    const auto &prefill = attn_metadata.static_prefill_host;
+    const auto &window_size = layer.window_size();
+    const bool finite_window = window_size[0] >= 0;
+    bool varlen_candidate = finite_window;
+    varlen_candidate = varlen_candidate || (prefill && seq_len > 1 && kv_quant_scheme_ == infinilm::quantization::KVQuantAlgo::NONE && (q_rope->dtype() == infinilm::runtime::DataType::kFloat16 || q_rope->dtype() == infinilm::runtime::DataType::kBFloat16));
+    varlen_candidate = varlen_candidate && !attn_metadata.diffusion_preview;
+    if (finite_window && seq_len > 1 && !prefill) {
+        throw std::invalid_argument("Static finite window requires validated prefill row/past/total metadata");
+    }
+    if (prefill) {
+        if (seq_len <= 1 || batch_size != prefill->batch_size
+            || seq_len != prefill->query_length
+            || kv_cache->ndim() != 5 || kv_cache->size(1) != prefill->cache_capacity
+            || kv_cache->size(3) != prefill->page_size
+            || prefill->physical_row >= prefill->cache_capacity
+            || (batch_size != 1 && batch_size != prefill->cache_capacity)
+            || prefill->past > prefill->page_size
+            || seq_len > prefill->page_size - prefill->past
+            || prefill->total != prefill->past + seq_len
+            || (batch_size != 1 && prefill->physical_row != 0)
+            || !attn_metadata.first_past_sequence_length
+            || !attn_metadata.first_total_sequence_length
+            || *attn_metadata.first_past_sequence_length != prefill->past
+            || *attn_metadata.first_total_sequence_length != prefill->total) {
+            throw std::invalid_argument("Static prefill host description does not match query or cache");
+        }
+    } else if (seq_len > 1 && batch_size == 1 && kv_cache->size(1) > 1) {
+        throw std::invalid_argument("Static prefill into a larger cache requires a validated physical row");
+    }
+
+    if (seq_len == 1) {
+        if (kv_quant_scheme_ == infinilm::quantization::KVQuantAlgo::NONE
+            && use_cache_decode_(q_reshaped, k_permuted, v_permuted, kv_cache, attn_metadata, runtime, window_size)) {
+            return forward_decode_(q_reshaped, k_permuted, v_permuted, kv_cache, attn_metadata, runtime, window_size);
+        }
+        if (attn_metadata.static_decode_recordable) {
+            *attn_metadata.static_decode_recordable = false;
+        }
+        if (finite_window) {
+            throw std::invalid_argument("Static finite window decode has no supported cache provider; global fallback is forbidden");
+        }
+        const auto &host = attn_metadata.static_decode_host;
+        if (batch_size != kv_cache->size(1)
+            || (host && (!host->identity_rows || !host->uniform_lengths))) {
+            throw std::invalid_argument(
+                "Static generic decode cannot ignore physical rows or nonuniform lengths");
+        }
+    }
+    if (runtime.isGraphRecording()) {
+        throw std::runtime_error("Static Attention has no prepared cache decode path for recording");
+    }
+
+    const size_t cache_pos = sequence_length_from_metadata(
+        runtime,
+        attn_metadata.first_past_sequence_length,
+        attn_metadata.past_sequence_lengths);
+    const size_t total_seq_len = sequence_length_from_metadata(
+        runtime,
+        attn_metadata.first_total_sequence_length,
+        attn_metadata.total_sequence_lengths);
+    if (varlen_candidate && (batch_size == 0 || total_seq_len == 0 || seq_len > static_cast<size_t>(std::numeric_limits<int32_t>::max()) / batch_size || total_seq_len > static_cast<size_t>(std::numeric_limits<int32_t>::max()) / batch_size)) {
+        throw std::invalid_argument("Static finite window cumulative lengths exceed int32");
+    }
+
+    // update static kv cache
+    // k_total:  [bs, n_kv_head, max_seq_len, head_dim]
+    // v_total : [bs, n_kv_head, max_seq_len, head_dim]
+    auto cache_for_update = prefill && batch_size == 1
+                              ? kv_cache->narrow({{1, prefill->physical_row, 1}})
+                              : kv_cache;
+    auto [k_total, v_total] = do_kv_cache_update(
+        layer, k_permuted, v_permuted, cache_for_update, cache_pos, runtime);
+
+    if (infinilm::quantization::KVQuantAlgo::NONE != this->kv_quant_scheme_) {
+        infinilm::KVQuantUtils::dequantize(
+            runtime, k_total, v_total,
+            this->kv_quant_scheme_,
+            k_scale,
+            v_scale,
+            q_reshaped);
+    }
+
+    k_total = k_total->narrow({{2, 0, total_seq_len}}); // [bs, n_kv_head, total_seq_len, head_dim]
+    v_total = v_total->narrow({{2, 0, total_seq_len}}); // [bs, n_kv_head, total_seq_len, head_dim]
+
+    if (varlen_candidate) {
+        // Flat, nonpaged Varlen: complete prefixes remain stored; only visibility changes.
+        // GPU temporaries use the Runtime's existing same-stream allocator contract.
+        // Only missing CPU offsets require synchronous H2D before host owner release.
+        infinilm::runtime::Tensor Q, K, V, out;
+        auto cu_q = attn_metadata.input_offsets;
+        auto cu_k = attn_metadata.cu_seqlens;
+        std::vector<int32_t> q_offsets, k_offsets;
+        Q = q_rope->contiguous(runtime);
+        Q = Q->view({batch_size * seq_len, num_heads_, head_dim_});
+        K = k_total->permute({0, 2, 1, 3})->contiguous(runtime);
+        K = K->view({batch_size * total_seq_len, num_kv_heads_, head_dim_});
+        V = v_total->permute({0, 2, 1, 3})->contiguous(runtime);
+        V = V->view({batch_size * total_seq_len, num_kv_heads_, value_head_dim});
+        if (!cu_q) {
+            q_offsets.resize(batch_size + 1);
+            for (size_t i = 0; i <= batch_size; ++i) {
+                q_offsets[i] = static_cast<int32_t>(i * seq_len);
+            }
+            cu_q = infinilm::runtime::Tensor::empty(runtime, {batch_size + 1}, infinilm::runtime::DataType::kInt32);
+            runtime.memcpyH2D((*cu_q)->data(), q_offsets.data(), q_offsets.size() * sizeof(int32_t), false);
+        }
+        if (!cu_k) {
+            k_offsets.resize(batch_size + 1);
+            for (size_t i = 0; i <= batch_size; ++i) {
+                k_offsets[i] = static_cast<int32_t>(i * total_seq_len);
+            }
+            cu_k = infinilm::runtime::Tensor::empty(runtime, {batch_size + 1}, infinilm::runtime::DataType::kInt32);
+            runtime.memcpyH2D((*cu_k)->data(), k_offsets.data(), k_offsets.size() * sizeof(int32_t), false);
+        }
+        auto out_shape = Q->shape();
+        out_shape.back() = value_head_dim;
+        out = infinilm::runtime::Tensor::empty(runtime, out_shape, Q->dtype());
+        const auto config = infini::ops::Config::Automatic();
+        auto arguments = std::make_tuple(
+            Q, K, V, *cu_q, *cu_k,
+            std::optional<infinilm::runtime::Tensor>{}, std::optional<infinilm::runtime::Tensor>{},
+            static_cast<int64_t>(seq_len), static_cast<int64_t>(total_seq_len),
+            0.0, std::optional<double>{scale_}, true, window_size, 0.0, false, false,
+            out, std::optional<infinilm::runtime::Tensor>{}, std::optional<infinilm::runtime::Tensor>{});
+        const bool supported = finite_window || std::apply([&](const auto &...args) {
+                                   return infini::ops::FlashAttnVarlenFunc::CanMake(
+                                       config, infinilm::execution::detail::view(args)...);
+                               },
+                                                           arguments);
+        if (supported) {
+            std::apply([&](const auto &...args) {
+                infinilm::execution::submit<infini::ops::FlashAttnVarlenFunc>(
+                    runtime, infinilm::execution::RecordingPolicy::DeviceOnly, config, args...);
+            },
+                       arguments);
+            INFINILM_TRACE_OP(MultiheadAttentionVarlen, out);
+            return out->view({batch_size, seq_len, num_heads_ * value_head_dim});
+        }
+    }
+
+    // Compute attention.
+    size_t ngroup = num_heads_ / num_kv_heads_;
+    auto Q = q_reshaped->contiguous(runtime)->view({batch_size * num_kv_heads_, ngroup * seq_len, head_dim_});
+    auto K = k_total->view({batch_size * num_kv_heads_, total_seq_len, head_dim_});
+    auto V = v_total->view({batch_size * num_kv_heads_, total_seq_len, value_head_dim});
+
+    auto K_transposed = K->permute({0, 2, 1}); // [bs * n_kv_head, head_dim, total_seq_len]
+
+    auto attn_weight_shape = Q->shape();
+    attn_weight_shape[Q->ndim() - 1] = K_transposed->size(Q->ndim() - 1);
+    auto attn_weight = infinilm::runtime::Tensor::empty(runtime, attn_weight_shape, Q->dtype());
+
+    // Prefer full-FP32 accumulation when the selected GEMM provider supports it.
+    const auto gemm_device = runtime.device().type();
+    const auto selected = infini::ops::Gemm::DefaultConfig(gemm_device);
+    infini::ops::GemmConfig full_fp32_config{infini::ops::GemmConfig::Fp32Precision::FullFp32};
+    full_fp32_config.set_implementation_index(selected.implementation_index());
+    const bool full_fp32 = q_reshaped->dtype() == infinilm::runtime::DataType::kFloat32
+                        && infini::ops::Gemm::CanMake(full_fp32_config,
+                                                      infinilm::execution::detail::view(Q),
+                                                      infinilm::execution::detail::view(K_transposed),
+                                                      infinilm::execution::detail::view(attn_weight));
+    infini::ops::GemmConfig gemm_config{full_fp32
+                                            ? infini::ops::GemmConfig::Fp32Precision::FullFp32
+                                            : infini::ops::GemmConfig::Fp32Precision::DefaultFast};
+    gemm_config.set_implementation_index(selected.implementation_index());
+    infinilm::execution::submit<infini::ops::Gemm>(
+        runtime, infinilm::execution::RecordingPolicy::DeviceOnly,
+        gemm_config, Q, K_transposed,
+        std::optional<infinilm::runtime::Tensor>{}, std::optional<float>{scale_},
+        std::optional<float>{0.0F}, std::optional<int>{}, std::optional<int>{}, attn_weight);
+    INFINILM_TRACE_OP(Gemm, attn_weight); // [bs * n_kv_head, ng * seq_len, total_seq_len]
+
+    auto attn_weight_softmax = attn_weight->view({batch_size * num_heads_, seq_len, total_seq_len});
+    {
+        if (seq_len > total_seq_len) {
+            throw std::invalid_argument("causal_softmax has unsupported shape or dtype");
+        }
+        std::optional<infinilm::runtime::Tensor> causal_mask;
+        if (seq_len != 1 && !attn_metadata.diffusion_preview) {
+            causal_mask = infinilm::runtime::Tensor::empty(
+                runtime, {seq_len, total_seq_len}, attn_weight_softmax->dtype());
+        }
+        const auto causal_device = runtime.device().type();
+        constexpr auto causal_policy = infinilm::execution::RecordingPolicy::DeviceOnly;
+        if (causal_mask) {
+            const auto &mask = *causal_mask;
+            const auto rows = static_cast<int64_t>(seq_len);
+            const auto columns = static_cast<int64_t>(total_seq_len);
+            infinilm::execution::submit<infini::ops::Fill>(
+                runtime, causal_policy, infini::ops::Fill::DefaultConfig(causal_device),
+                mask, -std::numeric_limits<double>::infinity(), mask);
+            infinilm::execution::submit<infini::ops::Triu>(
+                runtime, causal_policy, infini::ops::Triu::DefaultConfig(causal_device),
+                mask, columns - rows + 1, mask);
+            infinilm::execution::submit<infini::ops::Tril>(
+                runtime, causal_policy, infini::ops::Tril::DefaultConfig(causal_device),
+                attn_weight_softmax, columns - rows, attn_weight_softmax);
+            infinilm::execution::submit<infini::ops::Add>(
+                runtime, causal_policy, infini::ops::Add::DefaultConfig(causal_device),
+                attn_weight_softmax, mask, attn_weight_softmax);
+        }
+        infinilm::execution::submit<infini::ops::Softmax>(
+            runtime, causal_policy, infini::ops::Softmax::DefaultConfig(causal_device),
+            attn_weight_softmax, int64_t{-1}, std::optional<infini::ops::DataType>{},
+            attn_weight_softmax);
+        INFINILM_TRACE_OP(CausalSoftmax, attn_weight_softmax);
+    }
+
+    auto out_shape_1 = attn_weight->shape();
+    out_shape_1[attn_weight->ndim() - 1] = V->size(attn_weight->ndim() - 1);
+    auto out = infinilm::runtime::Tensor::empty(runtime, out_shape_1, attn_weight->dtype());
+    infinilm::execution::submit<infini::ops::Gemm>(
+        runtime, infinilm::execution::RecordingPolicy::DeviceOnly,
+        gemm_config, attn_weight, V,
+        std::optional<infinilm::runtime::Tensor>{}, std::optional<float>{1.0F},
+        std::optional<float>{0.0F}, std::optional<int>{}, std::optional<int>{}, out);
+    INFINILM_TRACE_OP(Gemm, out); // [bs * n_kv_head, ng * seq_len, value_head_dim]
+
+    return out->view({batch_size, num_heads_, seq_len, value_head_dim})
+        ->permute({0, 2, 1, 3})
+        ->contiguous(runtime)
+        ->view({batch_size, seq_len, num_heads_ * value_head_dim}); // [bs, seq_len, n_q_head * value_head_dim]
+}
+
+bool StaticAttentionImpl::use_cache_decode_(
+    const infinilm::runtime::Tensor &query, const infinilm::runtime::Tensor &key,
+    const infinilm::runtime::Tensor &value, const infinilm::runtime::Tensor &kv_cache,
+    const infinilm::global_state::AttentionMetadata &metadata,
+    infinilm::runtime::Runtime &runtime, const std::vector<int64_t> &window_size) const {
+    if (!metadata.block_tables || !metadata.slot_mapping || !metadata.total_sequence_lengths) {
+        return false;
+    }
+    const std::array<const infinilm::runtime::Tensor *, 7> tensors{
+        &query, &key, &value, &kv_cache, &*metadata.total_sequence_lengths,
+        &*metadata.block_tables, &*metadata.slot_mapping};
+    for (const auto *tensor : tensors) {
+        if (!*tensor || (*tensor)->device() != runtime.device()) {
+            throw std::invalid_argument("Static decode inputs and metadata must belong to its Runtime");
+        }
+    }
+    const auto &lengths = *metadata.total_sequence_lengths;
+    const auto &blocks = *metadata.block_tables;
+    const auto &slots = *metadata.slot_mapping;
+    if (lengths->dtype() != infinilm::runtime::DataType::kInt32 || lengths->ndim() != 1
+        || lengths->size(0) != query->size(0) || !lengths->is_contiguous()
+        || blocks->dtype() != infinilm::runtime::DataType::kInt32 || blocks->ndim() != 2
+        || blocks->size(0) != query->size(0) || blocks->size(1) != 1 || !blocks->is_contiguous()
+        || slots->dtype() != infinilm::runtime::DataType::kInt64 || slots->ndim() != 1
+        || slots->size(0) != query->size(0) || !slots->is_contiguous()) {
+        throw std::invalid_argument("Invalid static decode metadata layout");
+    }
+    bool matches = decode_choice_ && decode_choice_->runtime == &runtime
+                && decode_choice_->window_size == window_size;
+    for (size_t i = 0; matches && i < tensors.size(); ++i) {
+        const auto &tensor = *tensors[i];
+        const auto &layout = decode_choice_->layouts[i];
+        matches = layout.shape == tensor->shape() && layout.strides == tensor->strides()
+               && layout.dtype == tensor->dtype();
+    }
+    if (matches) {
+        return decode_choice_->fused;
+    }
+    if (runtime.isGraphRecording()) {
+        throw std::logic_error("Static Attention decode layout must be prepared before recording");
+    }
+    const auto layout = [](const infinilm::runtime::Tensor &t) {
+        return infinilm::runtime::TensorMetaData{t->shape(), t->strides(), t->dtype()};
+    };
+    DecodeChoice choice{{layout(query), layout(key), layout(value), layout(kv_cache),
+                         layout(lengths), layout(blocks), layout(slots)},
+                        &runtime,
+                        window_size,
+                        false};
+    auto k_cache = kv_cache->narrow({{0, 0, 1}})->squeeze(0)->permute({0, 2, 1, 3});
+    auto v_cache = kv_cache->narrow({{0, 1, 1}})->squeeze(0)->permute({0, 2, 1, 3});
+    auto k = key->permute({0, 2, 1, 3})->squeeze(1);
+    auto v = value->permute({0, 2, 1, 3})->squeeze(1);
+    infinilm::runtime::Tensor q, out;
+    // Query both halves before writing cache. A constructor, allocation or
+    // execution failure is never retried with another algorithm.
+    q = query->contiguous(runtime);
+    q = q->view({query->size(0), 1, num_heads_, head_dim_});
+    out = infinilm::runtime::Tensor::empty(runtime, q->shape(), q->dtype());
+    bool attention_supported = false;
+    const auto kv_bound = window_size[0] >= 0 ? metadata.logical_kv_upper_bound : 0;
+    if (kv_bound <= static_cast<size_t>(std::numeric_limits<int64_t>::max())) {
+        infini::ops::FlashAttnWithKvcacheConfig kv_config(static_cast<int64_t>(kv_bound));
+        kv_config.set_implementation_index(infini::ops::Config::kAutomaticImplementation);
+        const std::optional<infini::ops::Tensor> kv_none;
+        attention_supported = infini::ops::FlashAttnWithKvcache::CanMake(
+            kv_config, infinilm::execution::detail::view(q),
+            infinilm::execution::detail::view(k_cache), infinilm::execution::detail::view(v_cache),
+            kv_none, kv_none, kv_none, kv_none,
+            std::optional<infini::ops::Tensor>{infinilm::execution::detail::view(lengths)},
+            kv_none, kv_none,
+            std::optional<infini::ops::Tensor>{infinilm::execution::detail::view(blocks)},
+            kv_none, std::optional<double>{scale_}, true, window_size, double{0.0}, true,
+            int64_t{0}, false, infinilm::execution::detail::view(out), kv_none);
+    }
+    choice.fused = attention_supported
+                && [&]() {
+                       if (infini::ops::ReshapeAndCacheFlash::active_implementation_indices(runtime.device().type()).empty()) {
+                           return false;
+                       }
+                       const auto config = infini::ops::ReshapeAndCacheFlash::DefaultConfig(runtime.device().type());
+                       const infini::ops::Tensor unused{nullptr, {1}, infinilm::runtime::DataType::kFloat32, runtime.device()};
+                       const std::string mode{"auto"};
+                       return infini::ops::ReshapeAndCacheFlash::CanMake(
+                           config, infinilm::execution::detail::view(k), infinilm::execution::detail::view(v),
+                           infinilm::execution::detail::view(*metadata.slot_mapping), unused, unused, mode,
+                           infinilm::execution::detail::view(k_cache), infinilm::execution::detail::view(v_cache));
+                   }();
+    decode_choice_ = std::move(choice);
+    return decode_choice_->fused;
+}
+
+infinilm::runtime::Tensor StaticAttentionImpl::forward_decode_(
+    const infinilm::runtime::Tensor &query,
+    const infinilm::runtime::Tensor &key,
+    const infinilm::runtime::Tensor &value,
+    infinilm::runtime::Tensor &kv_cache,
+    const infinilm::global_state::AttentionMetadata &attn_metadata,
+    infinilm::runtime::Runtime &runtime, const std::vector<int64_t> &window_size) const {
+    ASSERT_EQ(query->size(2), 1);
+    ASSERT(attn_metadata.block_tables.has_value());
+    ASSERT(attn_metadata.past_sequence_lengths.has_value());
+    ASSERT(attn_metadata.total_sequence_lengths.has_value());
+    ASSERT(attn_metadata.slot_mapping.has_value());
+
+    auto k_cache = kv_cache->narrow({{0, 0, 1}})->squeeze(0)->permute({0, 2, 1, 3});
+    auto v_cache = kv_cache->narrow({{0, 1, 1}})->squeeze(0)->permute({0, 2, 1, 3});
+    auto key_decode = key->permute({0, 2, 1, 3})->squeeze(1);
+    auto value_decode = value->permute({0, 2, 1, 3})->squeeze(1);
+    infinilm::runtime::Tensor q_decode, output;
+    const auto &paged_mapping = attn_metadata.slot_mapping.value();
+    const auto paged_config = infinilm::execution::paged_cache_checks::validate(
+        runtime, k_cache, v_cache, key_decode, value_decode, paged_mapping);
+    if (paged_config) {
+        const auto paged_tokens = paged_mapping->size(0);
+        const infini::ops::Tensor paged_scale{nullptr, {1}, infinilm::runtime::DataType::kFloat32, runtime.device()};
+        const std::string paged_mode{"auto"};
+        for (infinilm::runtime::Size paged_start = 0; paged_start < paged_tokens;) {
+            const auto paged_count = std::min<infinilm::runtime::Size>(32768, paged_tokens - paged_start);
+            auto paged_key = key_decode->narrow({{0, paged_start, paged_count}});
+            auto paged_value = value_decode->narrow({{0, paged_start, paged_count}});
+            auto paged_slots = paged_mapping->narrow({{0, paged_start, paged_count}});
+            infinilm::execution::submit<infini::ops::ReshapeAndCacheFlash>(
+                runtime, infinilm::execution::RecordingPolicy::AllowHostReplay, *paged_config,
+                paged_key, paged_value, paged_slots, paged_scale, paged_scale, paged_mode, k_cache, v_cache);
+            INFINILM_TRACE_OP(PagedCaching, k_cache);
+            paged_start += paged_count;
+        }
+    }
+
+    q_decode = query->contiguous(runtime);
+    q_decode = q_decode->view({query->size(0), query->size(1), query->size(3)});
+    output = infinilm::runtime::Tensor::empty(runtime, q_decode->shape(), q_decode->dtype());
+    ASSERT(q_decode->ndim() == 3 && output->shape() == q_decode->shape());
+    const auto kv_query = q_decode->unsqueeze(1);
+    const auto kv_output = output->unsqueeze(1);
+    const auto kv_window = window_size;
+    const auto kv_bound = infinilm::layers::attention::detail::check_kvcache(
+        runtime, kv_output, kv_query, k_cache, v_cache, attn_metadata.total_sequence_lengths.value(), attn_metadata.block_tables.value(),
+        std::nullopt, window_size[0] >= 0 ? attn_metadata.logical_kv_upper_bound : 0);
+    infini::ops::FlashAttnWithKvcacheConfig kv_config(kv_bound);
+    kv_config.set_implementation_index(infini::ops::Config::kAutomaticImplementation);
+    const std::optional<infinilm::runtime::Tensor> kv_none;
+    infinilm::execution::submit<infini::ops::FlashAttnWithKvcache>(
+        runtime, infinilm::execution::RecordingPolicy::DeviceOnly, kv_config,
+        kv_query, k_cache, v_cache, kv_none, kv_none, kv_none, kv_none,
+        std::optional<infinilm::runtime::Tensor>{attn_metadata.total_sequence_lengths.value()}, kv_none, kv_none,
+        std::optional<infinilm::runtime::Tensor>{attn_metadata.block_tables.value()}, kv_none,
+        std::optional<double>{scale_}, true, kv_window, double{0.0}, true,
+        int64_t{0}, false, kv_output, kv_none);
+    INFINILM_TRACE_OP(MhaKVCache, kv_output);
+
+    return output->view({query->size(0), 1, num_heads_ * head_dim_});
+}
+
+std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor> StaticAttentionImpl::do_kv_cache_update(const AttentionLayer &layer,
+                                                                                                         const infinilm::runtime::Tensor key,
+                                                                                                         const infinilm::runtime::Tensor value,
+                                                                                                         infinilm::runtime::Tensor &kv_cache,
+                                                                                                         size_t cache_pos,
+                                                                                                         infinilm::runtime::Runtime &runtime) const {
+
+    auto batch_size = key->size(0);
+    auto update_len = key->size(2);
+    auto k_cache_layer = kv_cache->narrow({{0, 0, 1}})->squeeze(0);
+    auto v_cache_layer = kv_cache->narrow({{0, 1, 1}})->squeeze(0);
+    v_cache_layer = v_cache_layer->narrow({{3, 0, value->size(3)}});
+
+    size_t max_batch_size = k_cache_layer->size(0);
+    size_t max_seq_len = k_cache_layer->size(2);
+    ASSERT_EQ(batch_size, max_batch_size);
+
+    auto result_len = cache_pos + update_len;
+    ASSERT(result_len <= max_seq_len);
+
+    auto k_cache_update = k_cache_layer->narrow({{2, cache_pos, update_len}});
+    auto v_cache_update = v_cache_layer->narrow({{2, cache_pos, update_len}});
+
+    infinilm::execution::submit<infini::ops::Copy>(
+        runtime, infini::ops::Copy::DefaultConfig(runtime.device().type()),
+        key, false, k_cache_update);
+    infinilm::execution::submit<infini::ops::Copy>(
+        runtime, infini::ops::Copy::DefaultConfig(runtime.device().type()),
+        value, false, v_cache_update);
+
+    return {k_cache_layer, v_cache_layer};
+}
+
+} // namespace infinilm::layers::attention::backends
+
+```
+=== FILE: csrc/layers/attention/backends/static_attn.hpp (80 lines) ===
+```cpp
+#pragma once
+
+#include "../../../global_state/forward_context.hpp"
+#include "../../../layers/quantization/kv_quant.hpp"
+#include "../../../weights/weights.hpp"
+#include "runtime/tensor.hpp"
+#include <array>
+#include <cstdint>
+#include <tuple>
+#include <vector>
+
+namespace infinilm::layers::attention {
+class AttentionLayer;
+}
+namespace infinilm::runtime {
+class Runtime;
+}
+
+namespace infinilm::layers::attention::backends {
+
+class StaticAttentionImpl {
+public:
+    StaticAttentionImpl(size_t num_heads,
+                        size_t head_size,
+                        float scale,
+                        size_t num_kv_heads,
+                        size_t layer_idx,
+                        infinilm::quantization::KVQuantAlgo kv_quant_scheme);
+
+    infinilm::runtime::Tensor forward(const AttentionLayer &layer,
+                                      infinilm::runtime::Tensor &q_reshaped, // query
+                                      infinilm::runtime::Tensor &k_permuted, // key
+                                      infinilm::runtime::Tensor &v_permuted, // value
+                                      infinilm::runtime::Tensor &kv_cache,
+                                      const infinilm::global_state::AttentionMetadata &attn_metadata,
+                                      infinilm::runtime::Runtime &runtime) const;
+
+    std::tuple<infinilm::runtime::Tensor, infinilm::runtime::Tensor> do_kv_cache_update(const AttentionLayer &layer,
+                                                                                        const infinilm::runtime::Tensor key,
+                                                                                        const infinilm::runtime::Tensor value,
+                                                                                        infinilm::runtime::Tensor &kv_cache,
+                                                                                        size_t cache_pos,
+                                                                                        infinilm::runtime::Runtime &runtime) const;
+
+private:
+    infinilm::runtime::Tensor forward_decode_(
+        const infinilm::runtime::Tensor &query,
+        const infinilm::runtime::Tensor &key,
+        const infinilm::runtime::Tensor &value,
+        infinilm::runtime::Tensor &kv_cache,
+        const infinilm::global_state::AttentionMetadata &attn_metadata,
+        infinilm::runtime::Runtime &runtime, const std::vector<int64_t> &window_size) const;
+
+    // One bounded, metadata-only algorithm choice per layer. No Tensor/storage
+    // or Ops instance is retained here; provider instances remain owned by Ops
+    // (eager) or the recorded call (graph). A new layout replaces the choice.
+    struct DecodeChoice {
+        std::array<infinilm::runtime::TensorMetaData, 7> layouts;
+        const infinilm::runtime::Runtime *runtime;
+        std::vector<int64_t> window_size;
+        bool fused;
+    };
+    mutable std::optional<DecodeChoice> decode_choice_;
+    bool use_cache_decode_(const infinilm::runtime::Tensor &query,
+                           const infinilm::runtime::Tensor &key,
+                           const infinilm::runtime::Tensor &value,
+                           const infinilm::runtime::Tensor &kv_cache,
+                           const infinilm::global_state::AttentionMetadata &metadata,
+                           infinilm::runtime::Runtime &runtime, const std::vector<int64_t> &window_size) const;
+
+    size_t num_heads_;
+    size_t head_size_;
+    float scale_;
+    size_t num_kv_heads_;
+    size_t layer_idx_;
+    size_t head_dim_; // Note: head_dim equals to head_size
+
+    infinilm::quantization::KVQuantAlgo kv_quant_scheme_;
+};
+} // namespace infinilm::layers::attention::backends
+
+```
+=== FILE: csrc/layers/attention/attention.cpp (234 lines) ===
+```cpp
+#include "attention.hpp"
+#include "../../execution/submit.hpp"
+#include "../../global_state/forward_context.hpp"
+#include "../../utils.hpp"
+#include "../../weights/weights.hpp"
+#include "../moe/ep/ep_config.hpp"
+#include "../rotary_embedding/rotary_embedding.hpp"
+#include "runtime/utils.hpp"
+#include <exception>
+#include <limits>
+
+namespace infinilm::layers::attention {
+
+void detail::apply_output_gate(infinilm::runtime::Runtime &runtime,
+                               infinilm::runtime::Tensor &output,
+                               const infinilm::runtime::Tensor &gate,
+                               bool view_sigmoid_output) {
+    const auto sigmoid = [&]() {
+        auto packed_gate = gate->contiguous(runtime);
+        auto ops_output = infinilm::runtime::Tensor::empty(runtime, gate->shape(), gate->dtype());
+        infinilm::execution::submit<infini::ops::Sigmoid>(
+            runtime, infini::ops::Sigmoid::DefaultConfig(runtime.device().type()), packed_gate, ops_output);
+        INFINILM_TRACE_OP(Sigmoid, ops_output);
+        return ops_output;
+    };
+
+    const auto ops_other = view_sigmoid_output ? sigmoid()->view(output->shape()) : sigmoid();
+    auto ops_output = infinilm::runtime::Tensor::empty(runtime, output->shape(), output->dtype());
+    infinilm::execution::submit<infini::ops::Mul>(
+        runtime, infini::ops::Mul::DefaultConfig(runtime.device().type()), output, ops_other, ops_output);
+    INFINILM_TRACE_OP(Mul, ops_output);
+    output = std::move(ops_output);
+}
+
+Attention::Attention(infinilm::runtime::Runtime &runtime,
+                     std::shared_ptr<infinilm::config::ModelConfig> model_config,
+                     size_t layer_idx, const engine::distributed::RankInfo &rank_info,
+                     ::infinilm::backends::AttentionBackend attention_backend,
+                     const infinilm::layers::moe::EPConfig &ep_config) {
+    runtime.assertOwnerThread();
+    if (runtime.isGraphRecording()) {
+        throw std::logic_error("Attention construction requires eager Runtime");
+    }
+    if (!model_config || rank_info.device != runtime.device() || rank_info.tp_size <= 0
+        || rank_info.tp_rank < 0 || rank_info.tp_rank >= rank_info.tp_size
+        || (rank_info.tp_size > 1 && !rank_info.comm)
+        || ep_config.backend != infinilm::layers::moe::EPBackend::Disabled) {
+        throw std::invalid_argument("Invalid explicit Attention construction resources");
+    }
+    if (attention_backend != ::infinilm::backends::AttentionBackend::STATIC_ATTN
+        && attention_backend != ::infinilm::backends::AttentionBackend::PAGED_ATTN
+        && attention_backend != ::infinilm::backends::AttentionBackend::FLASH_ATTN) {
+        throw std::invalid_argument("Unsupported explicit Attention backend");
+    }
+    for (const char *key : {"hidden_size", "head_dim", "num_attention_heads", "num_key_value_heads"}) {
+        if (model_config->get<int64_t>(key) <= 0) {
+            throw std::invalid_argument("Attention requires positive dimensions");
+        }
+    }
+    const size_t hidden = model_config->get<size_t>("hidden_size"), dim = model_config->get<size_t>("head_dim");
+    const size_t heads = model_config->get<size_t>("num_attention_heads"), kv = model_config->get<size_t>("num_key_value_heads");
+    const size_t tp = static_cast<size_t>(rank_info.tp_size);
+    if (dim < 2 || heads % kv != 0 || heads % tp != 0 || (kv >= tp ? kv % tp != 0 : tp % kv != 0)) {
+        throw std::invalid_argument("Attention TP/GQA/RoPE geometry is invalid");
+    }
+    const auto dtype = model_config->get_dtype();
+    if (dtype != infinilm::runtime::DataType::kFloat32 && dtype != infinilm::runtime::DataType::kFloat16
+        && dtype != infinilm::runtime::DataType::kBFloat16) {
+        throw std::invalid_argument("Attention RoPE requires floating model dtype");
+    }
+    const size_t limit = std::numeric_limits<size_t>::max();
+    const auto product = [limit](size_t a, size_t b) {
+        if (b && a > limit / b) {
+            throw std::length_error("Attention construction size overflow");
+        }
+        return a * b;
+    };
+    const size_t q = product(heads, dim), k = product(product(kv, dim), kv < tp ? tp / kv : 1), twice_k = product(k, 2);
+    if (q > limit - twice_k) {
+        throw std::length_error("Attention packed QKV size overflow");
+    }
+    (void)product(product(q + twice_k, hidden), infinilm::runtime::dsize(dtype));
+    (void)product(product(q, hidden), infinilm::runtime::dsize(dtype));
+    const auto kv_scheme = model_config->get_kv_quant_scheme();
+    if (kv_scheme != infinilm::quantization::KVQuantAlgo::NONE && kv_scheme != infinilm::quantization::KVQuantAlgo::INT8) {
+        throw std::invalid_argument("unsupported kv_quant_scheme");
+    }
+    auto quantization_method = model_config->get_quantization_method();
+    construction_owner_ = &runtime;
+    layer_idx_ = layer_idx;
+    hidden_size_ = hidden;
+    head_dim_ = dim;
+    num_attention_heads_ = heads / tp;
+    num_key_value_heads_ = kv < tp ? 1 : kv / tp;
+    attention_backend_ = attention_backend;
+    try {
+        auto register_fn = [this](const std::string &name, infinilm::weights::Weight parameter) {
+            this->bind_weight(name, std::move(parameter));
+        };
+        qkv_proj_ = std::make_shared<layers::linear::QKVParallelLinear>(
+            runtime, hidden, dim, heads, kv, "q_proj", "k_proj", "v_proj", register_fn,
+            quantization_method, model_config->get_or<bool>("attention_bias", true), dtype, rank_info);
+        o_proj_ = std::make_shared<layers::linear::RowParallelLinear>(
+            runtime, q, hidden, quantization_method, model_config->get_or<bool>("attention_output_bias", false),
+            dtype, rank_info.tp_rank, rank_info.tp_size, rank_info.comm);
+        this->bind_child("o_proj", o_proj_); // Member retains owner if registration throws.
+        rotary_emb_ = infinilm::layers::rotary_embedding::get_rope(runtime, model_config, runtime.device());
+        // Backend takes Tensor values, so both owning scales must precede it.
+        init_kv_cache_quant_params(runtime, register_fn, kv_cache_k_scale_, kv_cache_v_scale_, kv_scheme);
+        attn_ = std::make_shared<AttentionLayer>(num_attention_heads_, dim,
+                                                 1.0f / std::sqrt(static_cast<float>(dim)), num_key_value_heads_, layer_idx_,
+                                                 kv_cache_k_scale_, kv_cache_v_scale_, attention_backend_, kv_scheme,
+                                                 model_config->get<std::string>("model_type") == "mistral"
+                                                     ? model_config->get<std::vector<int64_t>>("infinilm_window_size")
+                                                     : std::vector<int64_t>{-1, -1});
+    } catch (...) {
+        // Completed child/parameter owners remain members until after this drain.
+        try {
+            runtime.syncStream();
+        } catch (...) { std::terminate(); }
+        throw;
+    }
+}
+
+infinilm::runtime::Tensor Attention::forward(
+    const infinilm::runtime::Tensor &positions,
+    const infinilm::runtime::Tensor &hidden_states,
+    infinilm::global_state::ForwardContext &forward_context) const {
+    if (construction_owner_) {
+        construction_owner_->assertOwnerThread();
+        if (forward_context.runtime != construction_owner_) {
+            throw std::invalid_argument("Attention forward Runtime differs from construction owner");
+        }
+    }
+    if (!forward_context.runtime) {
+        throw std::invalid_argument("attention forward requires its worker Runtime");
+    }
+    if (::infinilm::backends::AttentionBackend::STATIC_ATTN == attention_backend_) {
+        return forward_static_(positions, hidden_states, forward_context);
+    }
+    return forward_paged_(positions, hidden_states, forward_context);
+}
+
+infinilm::runtime::Tensor Attention::forward_static_(const infinilm::runtime::Tensor &position_ids,
+                                                     const infinilm::runtime::Tensor &hidden_states,
+                                                     infinilm::global_state::ForwardContext &forward_context) const {
+    // hidden_states shape: [batch, seq_len, hidden_size]
+    auto hidden_states_mutable = hidden_states;
+    auto shape = hidden_states->shape();
+    size_t batch_size = shape[0];
+    size_t seq_len = shape[1];
+
+    // 1. Project Q, K, V
+    auto [q, k, v, qk] = qkv_proj_->forward_split_with_qk(*forward_context.runtime, hidden_states_mutable);
+
+    // 2. Reshape for multi-head attention
+    auto q_reshaped = q->view({batch_size, seq_len, num_attention_heads_, head_dim_});
+    auto k_reshaped = k->view({batch_size, seq_len, num_key_value_heads_, head_dim_});
+    auto v_reshaped = v->view({batch_size, seq_len, num_key_value_heads_, head_dim_});
+    // q and k are adjacent contiguous slices of the same buffer; RoPE them in
+    // one fused kernel launch (saves one AscendC launch per layer per step).
+    auto qk_reshaped = qk->view({batch_size, seq_len, num_attention_heads_ + num_key_value_heads_, head_dim_});
+
+    // 3. Prepare position_ids for RoPE
+    auto pos_shape = position_ids->shape();
+    infinilm::runtime::Tensor pos_ids_for_rope = position_ids;
+    if (pos_shape.size() == 2) {
+        ASSERT_EQ(pos_shape[0], batch_size);
+        ASSERT_EQ(pos_shape[1], seq_len);
+        pos_ids_for_rope = position_ids->contiguous(*forward_context.runtime);
+    } else if (pos_shape.size() == 1) {
+        ASSERT_EQ(batch_size, 1);
+        ASSERT_EQ(pos_shape[0], seq_len);
+        pos_ids_for_rope = position_ids->contiguous(*forward_context.runtime)->view({1, seq_len});
+    } else {
+        throw std::runtime_error("infinilm::layers::attention::Attention: Unexpected position_ids shape");
+    }
+
+    rotary_emb_->forward(*forward_context.runtime, qk_reshaped, pos_ids_for_rope, true);
+
+    // 5. Attn Backend calculate
+    auto attn_output = attn_->forward(q_reshaped, k_reshaped, v_reshaped, forward_context);
+
+    // 7. Project output
+    auto output = o_proj_->forward(*forward_context.runtime, attn_output);
+    return output;
+}
+
+infinilm::runtime::Tensor Attention::forward_paged_(const infinilm::runtime::Tensor &position_ids,
+                                                    const infinilm::runtime::Tensor &hidden_states,
+                                                    infinilm::global_state::ForwardContext &forward_context) const {
+    // hidden_states shape: [batch, seq_len, hidden_size]
+    auto hidden_states_mutable = hidden_states;
+    auto shape = hidden_states->shape();
+    size_t batch_size = shape[0];
+    size_t seq_len = shape[1];
+
+    // Only support batchsize==1, all requests should be flattened along seqlen dimension
+    ASSERT_EQ(batch_size, 1);
+
+    // 1. Project Q, K, V
+    auto [q, k, v, qk] = qkv_proj_->forward_split_with_qk(*forward_context.runtime, hidden_states_mutable);
+
+    // 2. Reshape for multi-head attention
+    auto q_reshaped = q->view({seq_len, num_attention_heads_, head_dim_});
+    auto k_reshaped = k->view({seq_len, num_key_value_heads_, head_dim_});
+    auto v_reshaped = v->view({seq_len, num_key_value_heads_, head_dim_});
+    // q and k are adjacent contiguous slices of the same buffer; RoPE them in
+    // one fused kernel launch (saves one AscendC launch per layer per step).
+    auto qk_reshaped = qk->view({seq_len, num_attention_heads_ + num_key_value_heads_, head_dim_});
+
+    // 3. Prepare position_ids for RoPE
+    auto pos_shape = position_ids->shape();
+    infinilm::runtime::Tensor pos_ids_for_rope = position_ids;
+    if (pos_shape.size() == 2) {
+        auto pos_narrowed = position_ids->narrow({{0, 0, 1}});
+        pos_ids_for_rope = pos_narrowed->view({pos_shape[1]});
+    } else if (pos_shape.size() == 1) {
+        pos_ids_for_rope = position_ids;
+    } else {
+        throw std::runtime_error("Unexpected position_ids shape");
+    }
+
+    rotary_emb_->forward(*forward_context.runtime, qk_reshaped, pos_ids_for_rope, true);
+
+    // 5. Attn Backend calculate
+    auto attn_output = attn_->forward(q_reshaped, k_reshaped, v_reshaped, forward_context);
+
+    // 6. Project output
+    auto output = o_proj_->forward(*forward_context.runtime, attn_output);
+    return output;
+}
+
+} // namespace infinilm::layers::attention
+
+```
+
+Output ONLY a single ```json ... ``` block matching this exact schema:
+```json
+{
+  "hypothesis": "Concise bottleneck diagnosis tied to specific profiler numbers and expected mechanism",
+  "target_hotspot": "file::function or subsystem",
+  "expected_effect": "Expected impact on TTFT / TPOT / VRAM / launch count",
+  "patches": [
+    {
+      "file": "python/infinilm/...",
+      "search": "exact verbatim multi-line substring from the file",
+      "replace": "exact replacement code"
+    }
+  ]
+}
+```

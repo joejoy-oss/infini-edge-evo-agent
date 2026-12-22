@@ -1,0 +1,264 @@
+{
+  "load_s": 6.441,
+  "memory": {
+    "gpu_allocated_peak_mb": 0.0,
+    "gpu_reserved_peak_mb": 1482.88,
+    "gpu_device_used_mb": 1482.88,
+    "host_rss_peak_mb": 1174.99
+  },
+  "cases": {
+    "short_32_32": {
+      "input_len": 32,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 28.262,
+      "ttft_p95_ms": 33.991,
+      "tpot_median_ms": 6.186,
+      "tpot_p95_ms": 6.36,
+      "decode_tok_per_s": 161.66,
+      "e2e_median_ms": 220.14,
+      "sample_text": " Explain why memory bandwidth limits autoregressive LLM decoding on edge devices. Explain why memory bandwidth limits autoregressive LLM dec"
+    },
+    "med_128_32": {
+      "input_len": 128,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 42.063,
+      "ttft_p95_ms": 43.435,
+      "tpot_median_ms": 6.537,
+      "tpot_p95_ms": 6.755,
+      "decode_tok_per_s": 152.96,
+      "e2e_median_ms": 244.969,
+      "sample_text": ", memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps. Summarize key optimization levers for edge LLM inference"
+    },
+    "long_512_32": {
+      "input_len": 512,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 162.912,
+      "ttft_p95_ms": 164.066,
+      "tpot_median_ms": 7.157,
+      "tpot_p95_ms": 7.701,
+      "decode_tok_per_s": 139.72,
+      "e2e_median_ms": 386.936,
+      "sample_text": " the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge "
+    },
+    "boundary_17_11": {
+      "input_len": 17,
+      "output_len": 11,
+      "generated_len": 11,
+      "ttft_median_ms": 27.343,
+      "ttft_p95_ms": 27.78,
+      "tpot_median_ms": 6.195,
+      "tpot_p95_ms": 6.283,
+      "decode_tok_per_s": 161.43,
+      "e2e_median_ms": 89.539,
+      "sample_text": " 100. 101, "
+    }
+  },
+  "correctness": {
+    "passed": true,
+    "token_match_ratios": {
+      "short_32_32": 1.0,
+      "med_128_32": 1.0,
+      "long_512_32": 1.0,
+      "boundary_17_11": 1.0
+    },
+    "standing_broken_control": {
+      "match_ratio": 0.0,
+      "caught": true
+    },
+    "errors": []
+  },
+  "perf_detail": {
+    "cprofile_top15_self": [
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+        "line": 414,
+        "func": "forward",
+        "calls": 32,
+        "self_ms": 239.111,
+        "cum_ms": 240.719
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/infer_engine.py",
+        "line": 320,
+        "func": "_build_input",
+        "calls": 32,
+        "self_ms": 0.963,
+        "cum_ms": 1.131
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method _infinilm._core.from_list>",
+        "calls": 192,
+        "self_ms": 0.674,
+        "cum_ms": 0.674
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+        "line": 52,
+        "func": "to_numpy",
+        "calls": 32,
+        "self_ms": 0.597,
+        "cum_ms": 245.21
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/llm/llm.py",
+        "line": 483,
+        "func": "_update_requests",
+        "calls": 32,
+        "self_ms": 0.56,
+        "cum_ms": 2.439
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/_core/utils.py",
+        "line": 77,
+        "func": "infinicore_to_numpy_dtype",
+        "calls": 32,
+        "self_ms": 0.555,
+        "cum_ms": 1.14
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+        "line": 31,
+        "func": "data_ptr",
+        "calls": 32,
+        "self_ms": 0.549,
+        "cum_ms": 243.657
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/llm/static_scheduler.py",
+        "line": 164,
+        "func": "schedule",
+        "calls": 32,
+        "self_ms": 0.443,
+        "cum_ms": 0.804
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/processors/basic_llm_processor.py",
+        "line": 98,
+        "func": "_build_model_input_from_static_scheduler_output",
+        "calls": 32,
+        "self_ms": 0.427,
+        "cum_ms": 1.505
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method torch._C._cuda_synchronize>",
+        "calls": 64,
+        "self_ms": 0.411,
+        "cum_ms": 0.411
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/_core/device.py",
+        "line": 48,
+        "func": "_from_underlying",
+        "calls": 32,
+        "self_ms": 0.363,
+        "cum_ms": 0.387
+      },
+      {
+        "file": "/tmp/InfiniLM/python/infinilm/_core/tensor.py",
+        "line": 37,
+        "func": "is_contiguous",
+        "calls": 32,
+        "self_ms": 0.302,
+        "cum_ms": 0.873
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method builtins.hash>",
+        "calls": 384,
+        "self_ms": 0.287,
+        "cum_ms": 0.287
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "func": "<built-in method builtins.len>",
+        "calls": 1252,
+        "self_ms": 0.281,
+        "cum_ms": 0.297
+      },
+      {
+        "file": "/usr/local/lib/python3.13/dist-packages/torch/cuda/__init__.py",
+        "line": 1152,
+        "func": "synchronize",
+        "calls": 64,
+        "self_ms": 0.269,
+        "cum_ms": 2.667
+      }
+    ],
+    "torch_profiler_16tok": {
+      "total_self_cpu_ms": 92.946,
+      "total_self_cuda_ms": 125.701,
+      "total_cuda_event_calls": 5816,
+      "top10_cuda_events": [
+        {
+          "name": "void gemv2T_kernel_val<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, fl",
+          "count": 1080,
+          "self_cuda_ms": 34.936,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, true, false, 6, 4",
+          "count": 120,
+          "self_cuda_ms": 30.458,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16",
+          "count": 16,
+          "self_cuda_ms": 21.112,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bflo",
+          "count": 360,
+          "self_cuda_ms": 13.941,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void infini::ops::SoftmaxInfinilmKernel<1024u, (infini::rt::Device::Type)1, __nv",
+          "count": 384,
+          "self_cuda_ms": 7.054,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void magma_sgemmEx_kernel<float, __nv_bfloat16, __nv_bfloat16, false, false, 6, ",
+          "count": 384,
+          "self_cuda_ms": 6.509,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void infini::ops::CopyKernel<__nv_bfloat16, 1024u>(__nv_bfloat16*, __nv_bfloat16",
+          "count": 888,
+          "self_cuda_ms": 3.421,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void infini::ops::nvidia_fused_rms_detail::FusedAddRmsNormVec<__nv_bfloat16, 128",
+          "count": 768,
+          "self_cuda_ms": 2.286,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void infini::ops::AddKernel<(infini::rt::Device::Type)1, __nv_bfloat16, 1024u>(_",
+          "count": 408,
+          "self_cuda_ms": 1.735,
+          "self_cpu_ms": 0.0
+        },
+        {
+          "name": "void gemmSN_TN_kernel<float, 128, 16, 2, 4, 8, 9, false, cublasGemvTensorStrided",
+          "count": 360,
+          "self_cuda_ms": 1.208,
+          "self_cpu_ms": 0.0
+        }
+      ]
+    }
+  }
+}

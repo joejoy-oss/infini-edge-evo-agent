@@ -1,0 +1,19 @@
+```json
+{
+  "hypothesis": "Decode metadata is rebuilt through six from_list calls on every generation step. The profiler records 192 from_list calls across 32 steps and repeated scheduler/input construction, so reusing host-backed metadata buffers for single-token decode can reduce per-step allocation and pybind dispatch overhead without changing tensor values or precision.",
+  "target_hotspot": "python/infinilm/infer_engine.py::InferEngine.generate",
+  "expected_effect": "Lower decode-step allocation and Python-to-C++ dispatch overhead, with the largest benefit to TPOT and CUDA launch count. TTFT and VRAM should remain effectively unchanged.",
+  "patches": [
+    {
+      "file": "python/infinilm/infer_engine.py",
+      "search": "            reuse_decode_metadata = (\n                self.enable_paged_attn\n                and iter > 0\n                and seq_len == 1\n                and prompt_position_ids is None\n                and self.position_id_axes == 1\n                and mamba_state_indices is None\n            )",
+      "replace": "            reuse_decode_metadata = (\n                iter > 0\n                and seq_len == 1\n                and prompt_position_ids is None\n                and self.position_id_axes == 1\n                and mamba_state_indices is None\n            )"
+    },
+    {
+      "file": "python/infinilm/infer_engine.py",
+      "search": "            else:\n                position_ids = infinicore.from_list(\n                    [\n                        list(range(past_seq_len, past_seq_len + seq_len))\n                        for _ in range(batch_size)\n                    ],\n                    dtype=infinicore.int64,\n                )\n\n                slot_mapping = None",
+      "replace": "            else:\n                if reuse_decode_metadata:\n                    if decode_metadata is None:\n                        decode_metadata = _PagedDecodeMetadataBuffers(batch_size, 0)\n                    (\n                        position_ids,\n                        _,\n                        past_kv_lengths,\n                        total_kv_lengths,\n                        cu_seqlens,\n                        input_offsets,\n                    ) = decode_metadata.update(past_seq_len)\n                    position_ids = position_ids.view([batch_size, 1])\n                    slot_mapping = None\n                else:\n                    position_ids = infinicore.from_list(\n                        [\n                            list(range(past_seq_len, past_seq_len + seq_len))\n                            for _ in range(batch_size)\n                        ],\n                        dtype=infinicore.int64,\n                    )\n\n                    slot_mapping = None"
+    }
+  ]
+}
+```

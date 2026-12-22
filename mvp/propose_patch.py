@@ -34,14 +34,15 @@ def extract_json_block(text: str) -> dict:
     m = re.findall(r"```json\s*(\{.*?\})\s*```", text, re.S)
     candidates = m if m else [text[text.find("{") : text.rfind("}") + 1]] if "{" in text and "}" in text else []
     for cand in reversed(candidates):
-        try:
-            return json.loads(cand)
-        except Exception:
-            continue
+        for attempt in (cand, re.sub(r",(\s*[}\]])", r"\1", cand)):
+            try:
+                return json.loads(attempt)
+            except Exception:
+                continue
     raise ValueError("Could not parse valid JSON patch proposal from model output")
 
 
-def build_prompt(contract: dict, baseline_perf: dict, source_files: dict, prior_runs: list, round_idx: int) -> str:
+def build_prompt(contract: dict, baseline_perf: dict, source_files: dict, prior_runs: list, round_idx: int, focus_hint: str = "") -> str:
     perf_summary = json.dumps(baseline_perf, indent=2, ensure_ascii=False)
     prior_summary = json.dumps(prior_runs[-5:], indent=2, ensure_ascii=False) if prior_runs else "[]"
     allowed = contract["agent"]["allowed_edit_prefixes"]
@@ -49,10 +50,12 @@ def build_prompt(contract: dict, baseline_perf: dict, source_files: dict, prior_
 
     src_sections = []
     for rel, content in source_files.items():
-        # Include line numbers for orientation, exact raw content for SEARCH/REPLACE
-        src_sections.append(f"=== FILE: {rel} ({len(content.splitlines())} lines) ===\n```python\n{content}\n```")
+        lang = "cpp" if rel.endswith((".c", ".cc", ".cpp", ".h", ".hpp", ".cu", ".cuh")) else "python"
+        src_sections.append(f"=== FILE: {rel} ({len(content.splitlines())} lines) ===\n```{lang}\n{content}\n```")
 
-    return f"""You are an autonomous LLM inference engine optimization agent for InfiniLM (Round {round_idx}).
+    focus_block = f"\nRound Focus Guidance (derived from measured profiler data):\n{focus_hint}\n" if focus_hint else ""
+
+    return f"""You are an autonomous LLM inference engine optimization agent for InfiniLM (Round {round_idx}).{focus_block}
 
 Strict Rules:
 1. You may ONLY propose SEARCH/REPLACE patches inside allowed prefixes: {allowed}.
@@ -106,6 +109,9 @@ def main():
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--ledger", default=str(REPO_ROOT / "runs/ledger.jsonl"))
+    ap.add_argument("--accepted-patches", default=None)
+    ap.add_argument("--focus-hint", default="")
+    ap.add_argument("--from-raw-reply", default=None, help="Parse/validate an existing codex_raw_reply.txt instead of re-invoking Codex")
     ap.add_argument("--model", default=None)
     args = ap.parse_args()
 
@@ -134,39 +140,48 @@ def main():
                     "delta_pct": rec.get("scorecard", {}).get("conservative_delta_pct"),
                 })
 
+    accepted_patches = []
+    if args.accepted_patches and Path(args.accepted_patches).exists():
+        accepted_patches = json.loads(Path(args.accepted_patches).read_text(encoding="utf-8"))
+
     source_files = {}
     source_hashes = {}
     for rel in args.files:
         txt = fetch_pinned_source_file(contract["pinned_repo"]["infinilm_sha"], rel, src_cache)
-        # Apply any already-accepted WIN patches? Handled by caller passing patched cache if needed
+        for ap_item in accepted_patches:
+            if str(ap_item.get("file", "")).lstrip("./") == rel:
+                txt = txt.replace(ap_item["search"], ap_item["replace"], 1)
         source_files[rel] = txt
         source_hashes[rel] = sha256_text(txt)
 
-    prompt = build_prompt(contract, perf_payload, source_files, prior_runs, args.round)
+    prompt = build_prompt(contract, perf_payload, source_files, prior_runs, args.round, focus_hint=args.focus_hint)
     prompt_path = out_dir / "prompt.txt"
     prompt_path.write_text(prompt, encoding="utf-8")
 
-    raw_reply_path = out_dir / "codex_raw_reply.txt"
-    cmd = [
-        "codex", "exec",
-        "-m", model,
-        "--skip-git-repo-check",
-        "-c", 'approval_policy="never"',
-        "-c", 'model_reasoning_effort="high"',
-        "-c", "mcp_servers.node_repl.enabled=false",
-        "-c", "mcp_servers.alphaxiv.enabled=false",
-        "-c", "mcp_servers.bonjour.enabled=false",
-        "-c", "mcp_servers.my2coin.enabled=false",
-        "-s", "read-only",
-        "-C", str(REPO_ROOT),
-        "-o", str(raw_reply_path),
-        "-",
-    ]
-    print(f"[propose_patch] Calling Codex {model} for round {args.round} (prompt {len(prompt)} chars)...", flush=True)
-    proc = subprocess.run(cmd, input=prompt, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (out_dir / "codex_cli.log").write_text(proc.stdout or "", encoding="utf-8")
-    if proc.returncode != 0 or not raw_reply_path.exists():
-        raise RuntimeError(f"Codex exec failed (rc={proc.returncode}): {(proc.stdout or '')[-1000:]}")
+    raw_reply_path = Path(args.from_raw_reply) if args.from_raw_reply else (out_dir / "codex_raw_reply.txt")
+    if not args.from_raw_reply:
+        cmd = [
+            "codex", "exec",
+            "-m", model,
+            "--skip-git-repo-check",
+            "-c", 'approval_policy="never"',
+            "-c", 'model_reasoning_effort="high"',
+            "-c", "mcp_servers.node_repl.enabled=false",
+            "-c", "mcp_servers.alphaxiv.enabled=false",
+            "-c", "mcp_servers.bonjour.enabled=false",
+            "-c", "mcp_servers.my2coin.enabled=false",
+            "-s", "read-only",
+            "-C", str(REPO_ROOT),
+            "-o", str(raw_reply_path),
+            "-",
+        ]
+        print(f"[propose_patch] Calling Codex {model} for round {args.round} (prompt {len(prompt)} chars)...", flush=True)
+        proc = subprocess.run(cmd, input=prompt, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (out_dir / "codex_cli.log").write_text(proc.stdout or "", encoding="utf-8")
+        if proc.returncode != 0 or not raw_reply_path.exists():
+            raise RuntimeError(f"Codex exec failed (rc={proc.returncode}): {(proc.stdout or '')[-1000:]}")
+    else:
+        print(f"[propose_patch] Parsing existing Codex raw reply: {raw_reply_path}", flush=True)
 
     reply_text = raw_reply_path.read_text(encoding="utf-8")
     spec = extract_json_block(reply_text)

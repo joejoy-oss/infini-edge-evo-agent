@@ -66,8 +66,8 @@ def main():
             pass
         cmd = (
             f"xmake f -y -m release --cxx11-abi={abi} "
-            f"&& xmake build infinilm_runtime _infinilm "
-            f"&& xmake install infinilm_runtime _infinilm"
+            f"&& xmake build infinilm_runtime && xmake install infinilm_runtime "
+            f"&& xmake build _infinilm && xmake install _infinilm"
         )
         bp = subprocess.run(cmd, shell=True, cwd=repo_dir, env=b_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         build_log = (bp.stdout or "")[-4000:]

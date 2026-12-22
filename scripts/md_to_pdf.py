@@ -160,7 +160,7 @@ CSS = """
     color: #64748b;
   }
   @bottom-left {
-    content: "InfiniLM 边端推理引擎自主进化智能体 · 17 篇核心文献精读与架构报告";
+    content: "__FOOTER_TEXT__";
     font-family: "Noto Sans CJK SC", sans-serif;
     font-size: 8pt;
     color: #94a3b8;
@@ -293,13 +293,17 @@ def main():
     html_path = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else pdf_path.with_suffix(".html")
 
     md_text = md_path.read_text(encoding="utf-8")
+    h1_m = re.search(r"^#\s+(.+)$", md_text, re.M)
+    footer_text = h1_m.group(1).strip() if h1_m else md_path.stem
+    footer_text = footer_text.replace("\\", "\\\\").replace('"', '\\"')
+    css_rendered = CSS.replace("__FOOTER_TEXT__", footer_text)
     body = md_to_html_body(md_text)
     full_html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"/>
 <title>{html.escape(md_path.stem)}</title>
-<style>{CSS}</style>
+<style>{css_rendered}</style>
 </head>
 <body>
 {body}

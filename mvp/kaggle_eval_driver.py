@@ -143,9 +143,10 @@ def main():
     proposal = json.loads((HARNESS_DIR / "proposal.json").read_text())
     all_touched = [p["file"] for p in proposal["spec"]["patches"]] + [p["file"] for p in accepted_patches]
     if any(f.startswith("csrc/") for f in all_touched):
+        run(f"git -C {{REPO_DIR}} submodule update --init third_party/spdlog third_party/json", env=env)
         if not (shutil.which("xmake") or Path("/root/.local/bin/xmake").exists()):
             run("curl -fsSL https://xmake.io/shget.text | bash", env=env)
-        env["PATH"] = f"/root/.local/bin:{{Path.home() / '.local/bin'}}:" + env.get("PATH", "")
+        env["PATH"] = f"/root/.local/bin:{{Path.home() / '.local/bin'}}:/usr/local/cuda/bin:" + env.get("PATH", "")
 
     # 3. Download model
     MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
@@ -161,14 +162,26 @@ def main():
     sys.path.insert(0, str(HARNESS_DIR))
     from common import apply_patches_to_tree
     if accepted_patches:
-        ok, errs, _ = apply_patches_to_tree(REPO_DIR, accepted_patches)
+        ok, errs, acc_touched = apply_patches_to_tree(REPO_DIR, accepted_patches)
         if not ok:
             raise RuntimeError(f"Failed applying accepted_patches: {{errs}}")
+        if any(f.startswith("csrc/") for f in acc_touched):
+            import pybind11, sysconfig
+            b_env = env.copy()
+            b_env["PYBIND11_INCLUDE"] = pybind11.get_include()
+            b_env["PYTHON_INCLUDE_DIR"] = sysconfig.get_path("include")
+            run(
+                f"xmake f -y -m release --cxx11-abi={{abi}} "
+                f"&& xmake build infinilm_runtime && xmake install infinilm_runtime "
+                f"&& xmake build _infinilm && xmake install _infinilm",
+                cwd=REPO_DIR,
+                env=b_env,
+            )
         run("git add -A && git -c user.name=InfiniEvo -c user.email=evo@local commit -m 'base: accepted wins'", cwd=REPO_DIR, env=env)
 
     # 5. Measure SAME-SESSION Baseline (Before) in isolated subprocess + capture reference oracle
     base_perf_path = Path("/tmp/same_session_base_perf.json")
-    oracle_path = CACHE_INPUT / "reference_oracle.json"
+    oracle_path = src_root / "reference_oracle.json"
     if not oracle_path.exists():
         oracle_path = Path("/tmp/session_oracle.json")
     graph_flag = ["--enable-graph"] if ENABLE_GRAPH else []
@@ -183,10 +196,10 @@ def main():
         env=env,
     )
     base_data = json.loads(base_perf_path.read_text())
-    if not (CACHE_INPUT / "reference_oracle.json").exists():
+    if not (src_root / "reference_oracle.json").exists():
         oracle_path.write_text(json.dumps(base_data["captured_tokens"], indent=2))
     else:
-        oracle_path = CACHE_INPUT / "reference_oracle.json"
+        oracle_path = src_root / "reference_oracle.json"
 
     # 6. Build candidate (apply proposal.json + compile check)
     build_res_path = Path("/tmp/build_result.json")

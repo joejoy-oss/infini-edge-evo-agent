@@ -1,0 +1,74 @@
+{
+  "load_s": 6.644,
+  "memory": {
+    "gpu_allocated_peak_mb": 0.0,
+    "gpu_reserved_peak_mb": 1470.88,
+    "gpu_device_used_mb": 1470.88,
+    "host_rss_peak_mb": 1117.47
+  },
+  "cases": {
+    "short_32_32": {
+      "input_len": 32,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 29.009,
+      "ttft_p95_ms": 31.088,
+      "tpot_median_ms": 6.4,
+      "tpot_p95_ms": 6.542,
+      "decode_tok_per_s": 156.24,
+      "e2e_median_ms": 227.195,
+      "sample_text": " Explain why memory bandwidth limits autoregressive LLM decoding on edge devices. Explain why memory bandwidth limits autoregressive LLM dec"
+    },
+    "med_128_32": {
+      "input_len": 128,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 42.631,
+      "ttft_p95_ms": 44.445,
+      "tpot_median_ms": 6.742,
+      "tpot_p95_ms": 6.91,
+      "decode_tok_per_s": 148.32,
+      "e2e_median_ms": 251.834,
+      "sample_text": ", memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps. Summarize key optimization levers for edge LLM inference"
+    },
+    "long_512_32": {
+      "input_len": 512,
+      "output_len": 32,
+      "generated_len": 32,
+      "ttft_median_ms": 167.812,
+      "ttft_p95_ms": 168.976,
+      "tpot_median_ms": 7.4,
+      "tpot_p95_ms": 7.957,
+      "decode_tok_per_s": 135.14,
+      "e2e_median_ms": 400.659,
+      "sample_text": " the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge "
+    },
+    "boundary_17_11": {
+      "input_len": 17,
+      "output_len": 11,
+      "generated_len": 11,
+      "ttft_median_ms": 28.237,
+      "ttft_p95_ms": 28.36,
+      "tpot_median_ms": 6.407,
+      "tpot_p95_ms": 6.549,
+      "decode_tok_per_s": 156.07,
+      "e2e_median_ms": 92.196,
+      "sample_text": " 100. 101, "
+    }
+  },
+  "correctness": {
+    "passed": true,
+    "token_match_ratios": {
+      "short_32_32": 1.0,
+      "med_128_32": 1.0,
+      "long_512_32": 1.0,
+      "boundary_17_11": 1.0
+    },
+    "standing_broken_control": {
+      "match_ratio": 0.0,
+      "caught": true
+    },
+    "errors": []
+  },
+  "perf_detail": {}
+}

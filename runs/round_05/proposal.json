@@ -1,0 +1,182 @@
+{
+  "round": 5,
+  "model": "gpt-6.2-sol",
+  "prompt_sha256": "8be97ca76363b4c97d0b5d7bc311a2d0d7347f209f6d29c4744d64fd50368d07",
+  "input_file_sha256": {
+    "csrc/runtime/tensor/tensor.cc": "b14418b342f8520e5d43c7aec7a0676a8dccf1d0133cd334d75571555f339392",
+    "csrc/runtime/tensor/copy.cc": "5617a0cf75df7b78e4ccae48a9b1d4a8b948b11339bdd8134970b1f7178a07f9",
+    "csrc/runtime/runtime.hpp": "4d0c3e81cca13c386d66dad893c7c747b4b016cf8490fb6c5b16e96d5d00b0d0",
+    "csrc/runtime/runtime.cc": "f770b9b0d7fe2d999d010059bbf7ddbea5fc8648bd56005868ae8684447c9520",
+    "csrc/execution/submit.hpp": "319bc54b2edc038b844637debc27fac64e1eac772e1f75a01e16728a42a4f409",
+    "csrc/engine/rank_worker.cpp": "3395de311b2d94828b0ed26cd0448d5ffdf98715cd46a3581a0eba98cb06435e",
+    "csrc/layers/attention/backends/static_attn.cpp": "4cdc3c2947e3ccc526248d1422b9495f47829caec54c96f2144228d132f713a2",
+    "csrc/layers/quantization/none_quantization.hpp": "27427c0550b4e14b5393b93588d12538e4090bc729703c3229b1576c67c477ce",
+    "csrc/layers/quantization/none_quantization.cpp": "d501ad99652ed85800e5c4f43e9d73eae12c49920bc7de9d0d5913edd3f1c857",
+    "python/infinilm/_core/utils.py": "f16d857d4afae099f65a01662401739bf051aa437431986cd3c1cda933245418",
+    "python/infinilm/_core/tensor.py": "6b45d1a0a5bcb849d105c34742fffa04c54f3a7c87a3e68f4e40c497a45715d6",
+    "python/infinilm/processors/basic_llm_processor.py": "1772c3ddd921d9a1eab05d4d727ac9bc84d4aa003b62462613d07b823237b771"
+  },
+  "patch_sha256": "db18eae95eb65391f31f36e6b53a677a45205d2a2b6de71457d05df563c40422",
+  "spec": {
+    "hypothesis": "Static attention can avoid the 720 decode copies and 72 rejected-prefill copies identified in prior rounds. Reusing the worker's device guard also targets roughly 9,000 redundant device-selection pairs, while cached dtype maps target 1.15 ms of conversion time over 32 calls.",
+    "target_hotspot": "Static attention and its tensor layout, operator submission, and decode dispatch paths",
+    "expected_effect": "Expect fewer copy launches, lower TPOT and TTFT, and flat or lower peak VRAM. The reconstructed device scope covers each RUN. Single-request static decode reuses the offsets list and returns a fresh tensor. The JSON parses. The local shell failed to start, leaving C++17 compilation, greedy token parity, the 17-to-11 boundary, and the win bar unverified.",
+    "patches": [
+      {
+        "file": "csrc/runtime/tensor/tensor.cc",
+        "search": "#include <limits>\n#include <spdlog/spdlog.h>",
+        "replace": "#include <algorithm>\n#include <limits>\n#include <spdlog/spdlog.h>"
+      },
+      {
+        "file": "csrc/runtime/tensor/tensor.cc",
+        "search": "bool TensorImpl::is_contiguous() const {\n    Stride expected_stride = 1;\n    for (int i = meta_.shape.size() - 1; i >= 0; --i) {\n        if (meta_.strides[i] != expected_stride) {\n            return false;\n        }\n        expected_stride *= meta_.shape[i];\n    }\n    return true;\n}",
+        "replace": "bool TensorImpl::is_contiguous() const {\n    const auto &shape = meta_.shape;\n    Size expected_stride = 1;\n    for (size_t i = shape.size(); i-- > 0;) {\n        const auto dim = shape[i];\n        if (dim == 0) {\n            return true;\n        }\n        if (dim == 1) {\n            continue;\n        }\n        const auto stride = meta_.strides[i];\n        if (stride < 0 || static_cast<Size>(stride) != expected_stride\n            || expected_stride > std::numeric_limits<Size>::max() / dim) {\n            return std::find(shape.begin(), shape.end(), Size{0}) != shape.end();\n        }\n        expected_stride *= dim;\n    }\n    return true;\n}"
+      },
+      {
+        "file": "csrc/runtime/tensor/copy.cc",
+        "search": "#include <cstring>",
+        "replace": "#include <cstring>\n#include <limits>"
+      },
+      {
+        "file": "csrc/runtime/tensor/copy.cc",
+        "search": "void copyCpuStrided(std::byte *dst,",
+        "replace": "bool has_canonical_strides(const Shape &shape, const Strides &strides) {\n    Size expected_stride = 1;\n    const auto max_stride = static_cast<Size>(std::numeric_limits<Stride>::max());\n    for (size_t i = shape.size(); i-- > 0;) {\n        const auto dim = shape[i];\n        if (strides[i] < 0 || static_cast<Size>(strides[i]) != expected_stride\n            || (dim != 0 && expected_stride > max_stride / dim)) {\n            return false;\n        }\n        expected_stride *= dim;\n    }\n    return true;\n}\n\nvoid copyCpuStrided(std::byte *dst,"
+      },
+      {
+        "file": "csrc/runtime/tensor/copy.cc",
+        "search": "Tensor TensorImpl::contiguous() const {\n    if (is_contiguous()) {\n        return Tensor(const_cast<TensorImpl *>(this)->shared_from_this());\n    } else {",
+        "replace": "Tensor TensorImpl::contiguous() const {\n    if (has_canonical_strides(shape(), strides())) {\n        return Tensor(const_cast<TensorImpl *>(this)->shared_from_this());\n    } else if (is_contiguous()) {\n        auto canonical = std::shared_ptr<TensorImpl>(new TensorImpl(shape(), dtype()));\n        canonical->data_ = data_;\n        canonical->to_blob_mark_ = to_blob_mark_;\n        return Tensor{canonical};\n    } else {"
+      },
+      {
+        "file": "csrc/runtime/tensor/copy.cc",
+        "search": "    auto source = Tensor(const_cast<TensorImpl *>(this)->shared_from_this());\n    if (is_contiguous()) {\n        return source;\n    }\n    auto result = Tensor::empty(runtime, shape(), dtype());",
+        "replace": "    auto source = Tensor(const_cast<TensorImpl *>(this)->shared_from_this());\n    if (has_canonical_strides(shape(), strides())) {\n        return source;\n    }\n    if (is_contiguous()) {\n        auto canonical = std::shared_ptr<TensorImpl>(new TensorImpl(shape(), dtype()));\n        canonical->data_ = data_;\n        canonical->to_blob_mark_ = to_blob_mark_;\n        return Tensor{canonical};\n    }\n    auto result = Tensor::empty(runtime, shape(), dtype());"
+      },
+      {
+        "file": "csrc/runtime/runtime.hpp",
+        "search": "#include <infini/rt/reusable_memory_pool.h>",
+        "replace": "#include <infini/rt/device_guard.h>\n#include <infini/rt/reusable_memory_pool.h>\n#include <optional>"
+      },
+      {
+        "file": "csrc/runtime/runtime.hpp",
+        "search": "private:\n    Device device_;",
+        "replace": "private:\n    inline static thread_local const Runtime *active_device_runtime_ = nullptr;\n    Device device_;"
+      },
+      {
+        "file": "csrc/runtime/runtime.hpp",
+        "search": "public:\n    static std::shared_ptr<Runtime> create(Device device);",
+        "replace": "public:\n    class ActiveDeviceScope {\n    public:\n        explicit ActiveDeviceScope(const Runtime &runtime);\n        ~ActiveDeviceScope() noexcept;\n        ActiveDeviceScope(const ActiveDeviceScope &) = delete;\n        ActiveDeviceScope &operator=(const ActiveDeviceScope &) = delete;\n\n    private:\n        const Runtime *previous_;\n        std::optional<infini::rt::DeviceGuard> guard_;\n    };\n\n    static std::shared_ptr<Runtime> create(Device device);"
+      },
+      {
+        "file": "csrc/runtime/runtime.cc",
+        "search": "Runtime *Runtime::activate() {\n    INFINILM_ASSERT(device_.type() != infini::rt::Device::Type::kCount);",
+        "replace": "Runtime::ActiveDeviceScope::ActiveDeviceScope(const Runtime &runtime)\n    : previous_(active_device_runtime_) {\n    if (previous_ != &runtime) {\n        const auto device = runtime.device();\n        guard_.emplace(device.type(), device.index(), true);\n        active_device_runtime_ = &runtime;\n    }\n}\n\nRuntime::ActiveDeviceScope::~ActiveDeviceScope() noexcept {\n    if (guard_) {\n        guard_.reset();\n        active_device_runtime_ = previous_;\n    }\n}\n\nRuntime *Runtime::activate() {\n    active_device_runtime_ = nullptr;\n    INFINILM_ASSERT(device_.type() != infini::rt::Device::Type::kCount);"
+      },
+      {
+        "file": "csrc/runtime/runtime.cc",
+        "search": "std::shared_ptr<Memory> Runtime::allocateMemory(size_t size) {\n    infini::rt::DeviceGuard device_guard{device_.type(), device_.index(), true};",
+        "replace": "std::shared_ptr<Memory> Runtime::allocateMemory(size_t size) {\n    ActiveDeviceScope device_scope{*this};"
+      },
+      {
+        "file": "csrc/execution/submit.hpp",
+        "search": "    infini::rt::DeviceGuard guard{runtime.device().type(), runtime.device().index(), true};\n    const auto views = std::make_tuple(detail::view(args)...);",
+        "replace": "    infinilm::runtime::Runtime::ActiveDeviceScope device_scope{runtime};\n    const auto views = std::make_tuple(detail::view(args)...);"
+      },
+      {
+        "file": "csrc/engine/rank_worker.cpp",
+        "search": "                        // Its catch sees the real exception before these locals unwind.\n                        try {\n                            if (nsa_pool_epoch_) {",
+        "replace": "                        // Its catch sees the real exception before these locals unwind.\n                        try {\n                            infinilm::runtime::Runtime::ActiveDeviceScope device_scope{*runtime_};\n                            if (nsa_pool_epoch_) {"
+      },
+      {
+        "file": "csrc/layers/attention/backends/static_attn.cpp",
+        "search": "    if (varlen_candidate) {\n        // Flat, nonpaged Varlen: complete prefixes remain stored; only visibility changes.",
+        "replace": "    if (varlen_candidate && !finite_window) {\n        using OpsTensor = infini::ops::Tensor;\n        const auto device = runtime.device();\n        const auto offsets_metadata = [&](const std::optional<infinilm::runtime::Tensor> &offsets) {\n            if (offsets) {\n                const auto &tensor = *offsets;\n                return OpsTensor{nullptr, tensor->shape(), tensor->dtype(), tensor->device(), tensor->strides()};\n            }\n            return OpsTensor{nullptr, {batch_size + 1}, infinilm::runtime::DataType::kInt32, device};\n        };\n        // Mirror the packed tensors below before allocating or copying their storage.\n        const OpsTensor q{nullptr, {batch_size * seq_len, num_heads_, head_dim_}, q_rope->dtype(), device};\n        const OpsTensor k{nullptr, {batch_size * total_seq_len, num_kv_heads_, head_dim_}, k_total->dtype(), device};\n        const OpsTensor v{nullptr, {batch_size * total_seq_len, num_kv_heads_, value_head_dim}, v_total->dtype(), device};\n        const OpsTensor out{nullptr, {batch_size * seq_len, num_heads_, value_head_dim}, q_rope->dtype(), device};\n        const std::optional<OpsTensor> none;\n        varlen_candidate = infini::ops::FlashAttnVarlenFunc::CanMake(\n            infini::ops::Config::Automatic(), q, k, v,\n            offsets_metadata(attn_metadata.input_offsets), offsets_metadata(attn_metadata.cu_seqlens),\n            none, none, static_cast<int64_t>(seq_len), static_cast<int64_t>(total_seq_len),\n            0.0, std::optional<double>{scale_}, true, window_size, 0.0, false, false, out, none, none);\n    }\n\n    if (varlen_candidate) {\n        // Flat, nonpaged Varlen: complete prefixes remain stored; only visibility changes."
+      },
+      {
+        "file": "csrc/layers/quantization/none_quantization.hpp",
+        "search": "#include \"base_quantization.hpp\"\n#include <mutex>",
+        "replace": "#include \"base_quantization.hpp\"\n#include <atomic>\n#include <mutex>"
+      },
+      {
+        "file": "csrc/layers/quantization/none_quantization.hpp",
+        "search": "    mutable std::mutex weight_layouts_mutex_;",
+        "replace": "    mutable std::atomic<bool> has_custom_layouts_{false};\n    mutable std::mutex weight_layouts_mutex_;"
+      },
+      {
+        "file": "csrc/layers/quantization/none_quantization.cpp",
+        "search": "NoneQuantization::WeightLayout NoneQuantization::weight_layout(\n    const infinilm::runtime::Tensor &weight) const {\n    std::lock_guard<std::mutex> lock(weight_layouts_mutex_);",
+        "replace": "NoneQuantization::WeightLayout NoneQuantization::weight_layout(\n    const infinilm::runtime::Tensor &weight) const {\n    if (!has_custom_layouts_.load(std::memory_order_acquire)) {\n        return WeightLayout::None;\n    }\n    std::lock_guard<std::mutex> lock(weight_layouts_mutex_);"
+      },
+      {
+        "file": "csrc/layers/quantization/none_quantization.cpp",
+        "search": "    weight_layouts_[weight.operator->()] = layout;\n    if (layout == WeightLayout::AscendNz) {",
+        "replace": "    weight_layouts_[weight.operator->()] = layout;\n    has_custom_layouts_.store(true, std::memory_order_release);\n    if (layout == WeightLayout::AscendNz) {"
+      },
+      {
+        "file": "csrc/layers/quantization/none_quantization.cpp",
+        "search": "    weight_layouts_.erase(weight.operator->());\n    nz_output_widths_.erase(weight.operator->());",
+        "replace": "    weight_layouts_.erase(weight.operator->());\n    nz_output_widths_.erase(weight.operator->());\n    has_custom_layouts_.store(!weight_layouts_.empty(), std::memory_order_release);"
+      },
+      {
+        "file": "python/infinilm/_core/utils.py",
+        "search": "def to_torch_dtype(value):\n    import torch\n\n    from .. import _core as infinicore\n\n    mapping = {\n        infinicore.int8: torch.int8,\n        infinicore.int16: torch.int16,\n        infinicore.int32: torch.int32,\n        infinicore.int64: torch.int64,\n        infinicore.uint8: torch.uint8,\n        infinicore.float16: torch.float16,\n        infinicore.bfloat16: torch.bfloat16,\n        infinicore.float32: torch.float32,\n        infinicore.float64: torch.float64,\n    }\n    for name in (\"uint16\", \"uint32\", \"uint64\"):\n        torch_dtype = getattr(torch, name, None)\n        if torch_dtype is not None:\n            mapping[getattr(infinicore, name)] = torch_dtype\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported infinicore dtype: {value}\") from error",
+        "replace": "from functools import lru_cache\n\nimport numpy as np\n\n\n@lru_cache(maxsize=1)\ndef _numpy_dtype_maps():\n    from .. import _core as infinicore\n\n    mapping = {\n        np.dtype(\"int8\"): infinicore.int8,\n        np.dtype(\"int16\"): infinicore.int16,\n        np.dtype(\"int32\"): infinicore.int32,\n        np.dtype(\"int64\"): infinicore.int64,\n        np.dtype(\"uint8\"): infinicore.uint8,\n        np.dtype(\"uint16\"): infinicore.uint16,\n        np.dtype(\"uint32\"): infinicore.uint32,\n        np.dtype(\"uint64\"): infinicore.uint64,\n        np.dtype(\"float16\"): infinicore.float16,\n        np.dtype(\"float32\"): infinicore.float32,\n        np.dtype(\"float64\"): infinicore.float64,\n    }\n    return mapping, {dtype: numpy_dtype for numpy_dtype, dtype in mapping.items()}\n\n\n@lru_cache(maxsize=1)\ndef _torch_dtype_maps():\n    import torch\n\n    from .. import _core as infinicore\n\n    mapping = {\n        infinicore.int8: torch.int8,\n        infinicore.int16: torch.int16,\n        infinicore.int32: torch.int32,\n        infinicore.int64: torch.int64,\n        infinicore.uint8: torch.uint8,\n        infinicore.float16: torch.float16,\n        infinicore.bfloat16: torch.bfloat16,\n        infinicore.float32: torch.float32,\n        infinicore.float64: torch.float64,\n    }\n    for name in (\"uint16\", \"uint32\", \"uint64\"):\n        torch_dtype = getattr(torch, name, None)\n        if torch_dtype is not None:\n            mapping[getattr(infinicore, name)] = torch_dtype\n    return mapping, {torch_dtype: dtype for dtype, torch_dtype in mapping.items()}\n\n\ndef to_torch_dtype(value):\n    mapping, _ = _torch_dtype_maps()\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported infinicore dtype: {value}\") from error"
+      },
+      {
+        "file": "python/infinilm/_core/utils.py",
+        "search": "def to_infinicore_dtype(value):\n    import torch\n\n    from .. import _core as infinicore\n\n    mapping = {\n        torch.int8: infinicore.int8,\n        torch.int16: infinicore.int16,\n        torch.int32: infinicore.int32,\n        torch.int64: infinicore.int64,\n        torch.uint8: infinicore.uint8,\n        torch.float16: infinicore.float16,\n        torch.bfloat16: infinicore.bfloat16,\n        torch.float32: infinicore.float32,\n        torch.float64: infinicore.float64,\n    }\n    for name in (\"uint16\", \"uint32\", \"uint64\"):\n        torch_dtype = getattr(torch, name, None)\n        if torch_dtype is not None:\n            mapping[torch_dtype] = getattr(infinicore, name)\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported torch dtype: {value}\") from error",
+        "replace": "def to_infinicore_dtype(value):\n    _, mapping = _torch_dtype_maps()\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported torch dtype: {value}\") from error"
+      },
+      {
+        "file": "python/infinilm/_core/utils.py",
+        "search": "def numpy_to_infinicore_dtype(value):\n    import numpy as np\n\n    from .. import _core as infinicore\n\n    mapping = {\n        np.dtype(\"int8\"): infinicore.int8,\n        np.dtype(\"int16\"): infinicore.int16,\n        np.dtype(\"int32\"): infinicore.int32,\n        np.dtype(\"int64\"): infinicore.int64,\n        np.dtype(\"uint8\"): infinicore.uint8,\n        np.dtype(\"uint16\"): infinicore.uint16,\n        np.dtype(\"uint32\"): infinicore.uint32,\n        np.dtype(\"uint64\"): infinicore.uint64,\n        np.dtype(\"float16\"): infinicore.float16,\n        np.dtype(\"float32\"): infinicore.float32,\n        np.dtype(\"float64\"): infinicore.float64,\n    }\n    try:\n        return mapping[np.dtype(value)]\n    except KeyError as error:\n        raise ValueError(f\"unsupported numpy dtype: {value}\") from error",
+        "replace": "def numpy_to_infinicore_dtype(value):\n    mapping, _ = _numpy_dtype_maps()\n    try:\n        return mapping[np.dtype(value)]\n    except KeyError as error:\n        raise ValueError(f\"unsupported numpy dtype: {value}\") from error"
+      },
+      {
+        "file": "python/infinilm/_core/utils.py",
+        "search": "def infinicore_to_numpy_dtype(value):\n    import numpy as np\n\n    from .. import _core as infinicore\n\n    mapping = {\n        infinicore.int8: np.dtype(\"int8\"),\n        infinicore.int16: np.dtype(\"int16\"),\n        infinicore.int32: np.dtype(\"int32\"),\n        infinicore.int64: np.dtype(\"int64\"),\n        infinicore.uint8: np.dtype(\"uint8\"),\n        infinicore.uint16: np.dtype(\"uint16\"),\n        infinicore.uint32: np.dtype(\"uint32\"),\n        infinicore.uint64: np.dtype(\"uint64\"),\n        infinicore.float16: np.dtype(\"float16\"),\n        infinicore.float32: np.dtype(\"float32\"),\n        infinicore.float64: np.dtype(\"float64\"),\n    }\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported infinicore dtype: {value}\") from error",
+        "replace": "def infinicore_to_numpy_dtype(value):\n    _, mapping = _numpy_dtype_maps()\n    try:\n        return mapping[value]\n    except KeyError as error:\n        raise ValueError(f\"unsupported infinicore dtype: {value}\") from error"
+      },
+      {
+        "file": "python/infinilm/_core/tensor.py",
+        "search": "from .device import device as Device\nfrom .dtype import dtype as DType\nfrom .lib import _infinicore",
+        "replace": "import ctypes\n\nimport numpy as np\n\nfrom .device import device as Device\nfrom .dtype import dtype as DType\nfrom .lib import _infinicore\nfrom .utils import infinicore_to_numpy_dtype, numpy_to_infinicore_dtype"
+      },
+      {
+        "file": "python/infinilm/_core/tensor.py",
+        "search": "        \"\"\"Return an owning, C-contiguous NumPy copy of this tensor.\"\"\"\n        import ctypes\n\n        import numpy as np\n\n        from .utils import infinicore_to_numpy_dtype\n\n        source =",
+        "replace": "        \"\"\"Return an owning, C-contiguous NumPy copy of this tensor.\"\"\"\n        source ="
+      },
+      {
+        "file": "python/infinilm/_core/tensor.py",
+        "search": "def from_numpy(array, *, dtype=None, device=None):\n    import numpy as np\n\n    from .utils import (\n        infinicore_to_numpy_dtype,\n        numpy_to_infinicore_dtype,\n    )\n\n    source =",
+        "replace": "def from_numpy(array, *, dtype=None, device=None):\n    source ="
+      },
+      {
+        "file": "python/infinilm/processors/basic_llm_processor.py",
+        "search": "from ..llm.scheduler import SchedulerOutput\nfrom ..llm.static_scheduler import StaticSchedulerOutput\nfrom .processor import InfinilmProcessor",
+        "replace": "from .. import _core as infinicore\nfrom ..llm.scheduler import SchedulerOutput\nfrom ..llm.static_scheduler import StaticSchedulerOutput\nfrom .processor import InfinilmProcessor\n\n\n_STATIC_DECODE_INPUT_OFFSETS = [0, 1]"
+      },
+      {
+        "file": "python/infinilm/processors/basic_llm_processor.py",
+        "search": "        if return_tensors == \"infini\":\n            from .. import _core as infinicore\n\n            arrays =",
+        "replace": "        if return_tensors == \"infini\":\n            arrays ="
+      },
+      {
+        "file": "python/infinilm/processors/basic_llm_processor.py",
+        "search": "        from .. import _core as infinicore\n\n        \"\"\"Build model input from static scheduler output.\"\"\"\n        if scheduler_output.num_requests > 1:",
+        "replace": "        if scheduler_output.num_requests > 1:"
+      },
+      {
+        "file": "python/infinilm/processors/basic_llm_processor.py",
+        "search": "            input_offsets = [0, 1]",
+        "replace": "            input_offsets = _STATIC_DECODE_INPUT_OFFSETS"
+      },
+      {
+        "file": "python/infinilm/processors/basic_llm_processor.py",
+        "search": "        from .. import _core as infinicore\n\n        if not scheduler_output.scheduled_requests:",
+        "replace": "        if not scheduler_output.scheduled_requests:"
+      }
+    ]
+  }
+}

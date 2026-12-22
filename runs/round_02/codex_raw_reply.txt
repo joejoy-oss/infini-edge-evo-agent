@@ -1,0 +1,14 @@
+```json
+{
+  "hypothesis": "On T4, unsupported FlashAttnVarlenFunc prefill still materializes contiguous Q/K/V tensors before CanMake, creating redundant CopyKernel launches and allocations. The profiler shows 1,608 CopyKernel launches across 384 layer-steps.",
+  "target_hotspot": "csrc/layers/attention/backends/static_attn.cpp::StaticAttentionImpl::forward",
+  "expected_effect": "Skip unsupported varlen prefill setup, reducing prefill-only GPU copies and allocations by roughly 2–3 launches per layer, improving TTFT with negligible TPOT or VRAM impact while preserving the generic attention fallback.",
+  "patches": [
+    {
+      "file": "csrc/layers/attention/backends/static_attn.cpp",
+      "search": "    varlen_candidate = varlen_candidate && !attn_metadata.diffusion_preview;",
+      "replace": "    varlen_candidate = varlen_candidate && !attn_metadata.diffusion_preview;\n    if (varlen_candidate && !finite_window\n        && infini::ops::FlashAttnVarlenFunc::active_implementation_indices(runtime.device().type()).empty()) {\n        varlen_candidate = false;\n    }"
+    }
+  ]
+}
+```
