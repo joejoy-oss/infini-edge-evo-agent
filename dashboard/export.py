@@ -169,8 +169,14 @@ def git_log():
 
 def build():
     content = json.loads((HERE / 'content.json').read_text())
+    # Stamp with the newest input mtime, not now, so unchanged data gives identical output.
+    inputs = [HERE / 'content.json', HERE / 'index.html']
+    for pattern in ('runs/ledger.jsonl', 'runs_v3*/**/*', 'runs_v4/**/*'):
+        inputs += [p for p in ROOT.glob(pattern) if p.is_file()]
+    newest = max(p.stat().st_mtime for p in inputs)
+    tz = dt.timezone(dt.timedelta(hours=8))
     data = {
-        'generated_at': dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M'),
+        'generated_at': dt.datetime.fromtimestamp(newest, tz).strftime('%Y-%m-%d %H:%M'),
         'content': content,
         'rounds': v2_rounds() + v3_rounds(ROOT / 'runs_v3', 'v3.0') + v3_rounds(ROOT / 'runs_v3_1', 'v3.1'),
         'aa': {'v3.0': aa(ROOT / 'runs_v3'), 'v3.1': aa(ROOT / 'runs_v3_1')},
@@ -201,8 +207,10 @@ def main():
         if subprocess.run(repo + ['diff', '--cached', '--quiet']).returncode == 0:
             print('nothing to push')
             return
-        subprocess.run(repo + ['commit', '-m', f'chore(infini-evo): refresh manager page {data["generated_at"]}'], check=True)
-        subprocess.run(repo + ['push', 'origin', 'main'], check=True)
+        subprocess.run(repo + ['commit', '-q', '-m', f'chore(infini-evo): refresh manager page {data["generated_at"]}'], check=True)
+        subprocess.run(repo + ['pull', '-q', '--rebase', 'origin', 'main'], check=True)
+        subprocess.run(repo + ['push', '-q', 'origin', 'main'], check=True)
+        print('pushed')
 
 
 if __name__ == '__main__':
