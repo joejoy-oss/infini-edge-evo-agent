@@ -1,0 +1,566 @@
+{
+  "title": "InfiniEvo · 启元 Agent 赛题二",
+  "subtitle": "边端推理引擎自主进化智能体：让 Agent 自己读 InfiniLM、找瓶颈、改代码、编译验证、迭代提速",
+  "as_of": "2026-12-23",
+  "spec": {
+    "summary": "基于 InfiniLM 与组委会指定模型，研发能自主分析代码、定位性能瓶颈、优化推理引擎并反馈迭代的 Agent。云端开发，边端平台验证，以边端实际运行效果为主要评审依据。",
+    "rules": [
+      [
+        "边端运行与正确性",
+        "一票否决。部署到组委会指定边端平台并通过正确性测试，否则不计性能成绩。"
+      ],
+      [
+        "Agent 自主研发能力",
+        "评委结合执行日志、代码 diff 和复现测试，核查优化确实由 Agent 自主完成。"
+      ],
+      [
+        "推理性能优化效果",
+        "同设备、同模型、同精度、同负载下对比基线：延迟（TTFT/TPOT/E2E）、吞吐、显存与内存占用。"
+      ],
+      [
+        "可复现性",
+        "研发过程、代码修改、环境部署和性能测试都能完整重建和复现。"
+      ]
+    ],
+    "directions": [
+      "推理计算及算子实现优化",
+      "内存管理与缓存机制优化",
+      "推理调度与执行流程优化"
+    ],
+    "deliverables": "Agent 系统本身，加上由它自主产出的 InfiniLM 优化成果（源码或可集成核心模块）、自动化脚本、边端部署材料、技术报告和全部研发记录。",
+    "source": "docs/track2_spec_summary.md（摘自飞书赛题文档）"
+  },
+  "unknowns": [
+    [
+      "边端设备",
+      "组委会尚未公布。若为国产卡（昇腾、沐曦等），CUDA 内核不能直接迁移，Agent 的重做能力才是关键。"
+    ],
+    [
+      "指定模型",
+      "尚未公布。当前用 Qwen3-1.7B 作代理。"
+    ],
+    [
+      "测试负载",
+      "尚未公布。当前只测 batch=1；若有并发请求，调度层收益会远大于单核优化。"
+    ],
+    [
+      "精度要求",
+      "尚未明确。当前按模型实际 BF16 运行，禁止任何降精度。"
+    ]
+  ],
+  "milestones": [
+    [
+      "2026-12-25",
+      "中期节点"
+    ],
+    [
+      "2027-01-30",
+      "大赛结束"
+    ]
+  ],
+  "cost": {
+    "as_of": "2026-12-23",
+    "note": "Modal 第二账号（modal2）共 30 美元额度。Kaggle T4 阶段免费。",
+    "items": [
+      [
+        "SM 8.9 算子库一次性编译",
+        1.36
+      ],
+      [
+        "v3.0 + v3.1 共 7 轮、2 次 A/A、2 次远端复测",
+        1.22
+      ]
+    ],
+    "spent": 2.59,
+    "remaining": 27.41
+  },
+  "roles": [
+    [
+      "Agent 内核模型",
+      "gpt-6.2-sol",
+      "在 evo_loop 中被调用：读事实表、查代码、提方案、写补丁。它就是参赛的那个 Agent 的大脑。"
+    ],
+    [
+      "执行与工程",
+      "Gemini Neon",
+      "搭建 Modal 后端、写控制器与审计代码、跑实验。"
+    ],
+    [
+      "红队评审",
+      "Codex GPT-6.3-Astra",
+      "每次大改前审查方案与代码，给出 GO / NO-GO 和阻断项。"
+    ],
+    [
+      "诊断与取舍",
+      "Claude Opus 5.5",
+      "对照赛题与实测数据找根因，提出方向调整。"
+    ]
+  ],
+  "paper_groups": [
+    "推理引擎进化、剖析闭环与国产 NPU",
+    "跨硬件异构优化与国产 NPU 算子生成",
+    "多智能体算子优化与通用代码进化",
+    "进化框架与评测基准"
+  ],
+  "papers": [
+    {
+      "n": 1,
+      "g": 0,
+      "name": "EngineTailor",
+      "full": "Minimal Complete Inference Engines for Agent-Driven Optimization",
+      "arxiv": "2611.37129",
+      "org": "北航 / 复旦 / 无问芯穹 / 上交 / 清华",
+      "take": "三态隔离：原始参考永不改、只有独立收据能推进最优版本、记忆只指导不裁决。与 InfiniLM 同属无问芯穹生态，是我们的同源基线。",
+      "status": "已用",
+      "where": "v3 永久 oracle、A/A 门禁、成对 A/B"
+    },
+    {
+      "n": 2,
+      "g": 0,
+      "name": "EngineAgent",
+      "full": "Agentizing On-Device LLM Inference Engines with Inference Stack Hierarchy Awareness",
+      "arxiv": "2611.14356",
+      "org": "上海交大 / 阿里巴巴",
+      "take": "把引擎按九层语义建索引，让 Agent 知道每个文件在推理栈的哪一层，不在几百个 C++ 文件里盲搜。",
+      "status": "部分",
+      "where": "v3 repo_query 的分层文件清单"
+    },
+    {
+      "n": 3,
+      "g": 0,
+      "name": "AccelOpt",
+      "full": "A Self-Improving LLM Agentic System for AI Accelerator Kernel Optimization",
+      "arxiv": "2511.15915",
+      "org": "Stanford / AWS",
+      "take": "Planner → Executor → Summarizer 极简闭环，正负经验双收；用 roofline 峰值利用率决定先攻哪个算子。",
+      "status": "已用",
+      "where": "v3 agent_memory；v4 roofline_diag"
+    },
+    {
+      "n": 4,
+      "g": 0,
+      "name": "PerfAgent",
+      "full": "Profiler-Guided Iterative Refinement for Repository-Level Code Optimization",
+      "arxiv": "2607.19653",
+      "org": "MIT / RPI / IBM",
+      "take": "给 Agent 结构化的热点摘要而不是原始大日志；外层拦截早停，逼它继续往底层挖。",
+      "status": "已用",
+      "where": "v2 起的 profiler 事实表"
+    },
+    {
+      "n": 5,
+      "g": 0,
+      "name": "AscendOptimizer",
+      "full": "Episodic Agent for Ascend NPU Operator Optimization",
+      "arxiv": "2603.23566",
+      "org": "华东师大 / 同济",
+      "take": "国产芯片语料稀缺时，对现有优质算子做“逆向退化再优化”，低成本自举出真机经验库。",
+      "status": "预留",
+      "where": "等边端设备公布后启用"
+    },
+    {
+      "n": 6,
+      "g": 1,
+      "name": "ModelBlaster",
+      "full": "Learning-Augmented Agents Across Models, Kernels and Hardware Backends",
+      "arxiv": "2611.04104",
+      "org": "NVIDIA / UC Berkeley",
+      "take": "零 LLM 的确定性预算守卫：某类瓶颈收益枯竭就自动切换优化层级；多硬件 harness 解耦。",
+      "status": "计划",
+      "where": "v4 三方向覆盖追踪、换板子时的执行器接口"
+    },
+    {
+      "n": 7,
+      "g": 1,
+      "name": "KernelSeek",
+      "full": "Ask, Don't Equip: Question-Driven Coding Agents for Deep Kernel Optimization",
+      "arxiv": "2611.03517",
+      "org": "Snowflake / CMU",
+      "take": "收工由确定性规则决定，不由 LLM 自评；记忆只存实测事实，不存“已到极限”这类主观结论。",
+      "status": "已用",
+      "where": "v3 控制器裁决、只记事实的记忆"
+    },
+    {
+      "n": 8,
+      "g": 1,
+      "name": "KernelEvolve",
+      "full": "Scaling Agentic Kernel Coding for Heterogeneous AI Accelerators at Meta",
+      "arxiv": "2512.23236",
+      "org": "Meta",
+      "take": "国产/非主流芯片的知识包按约束、指导、硬件三类组织；云端生成与边端真机评测异步解耦。",
+      "status": "预留",
+      "where": "边端适配阶段"
+    },
+    {
+      "n": 9,
+      "g": 1,
+      "name": "ATRL",
+      "full": "Compaction-Aware Reinforcement Learning for Ascend Triton Kernel Generation",
+      "arxiv": "2610.23950",
+      "org": "华为",
+      "take": "编译前符号级 fail-fast 校验；先过精度门禁再谈性能；长轨迹按 7 段结构压缩。",
+      "status": "部分",
+      "where": "v3 ldd -r 符号检查与导入烟测"
+    },
+    {
+      "n": 10,
+      "g": 2,
+      "name": "Astra（论文）",
+      "full": "A Multi-Agent System for GPU Kernel Performance Optimization",
+      "arxiv": "2509.07506",
+      "org": "Stanford",
+      "take": "测试生成与代码优化必须分属不同角色，防止 Agent 用偷懒样例自我欺骗。（与评审用的 Codex Astra 模型无关）",
+      "status": "已用",
+      "where": "v3 隐藏用例由裁判持有；v4 测试数据由平台固定"
+    },
+    {
+      "n": 11,
+      "g": 2,
+      "name": "KernelOPT",
+      "full": "Dispatch-Aware Agentic Search for GPU Kernel Optimization",
+      "arxiv": "2609.30059",
+      "org": "Red Hat",
+      "take": "单算子快不算数，必须端到端门控（去掉后成功率从 38% 跌到 6%）；静态扫描拦截偷偷降精度。",
+      "status": "已用",
+      "where": "v3 guard 精度扫描；v4 外循环 E2E 验收"
+    },
+    {
+      "n": 12,
+      "g": 2,
+      "name": "AlphaEvolve",
+      "full": "A Coding Agent for Scientific and Algorithmic Discovery",
+      "arxiv": "2506.13131",
+      "org": "Google DeepMind",
+      "take": "用 SEARCH/REPLACE diff 划定安全演化区；级联评估，便宜的测试先剪枝，贵的整模型评测后上。",
+      "status": "已用",
+      "where": "v2 起的补丁格式；v4 内外双循环"
+    },
+    {
+      "n": 13,
+      "g": 2,
+      "name": "ShinkaEvolve",
+      "full": "Towards Open-Ended And Sample-Efficient Program Evolution",
+      "arxiv": "2509.19349",
+      "org": "Sakana AI",
+      "take": "昂贵评测前先做代码相似度拒绝采样，拦住重复补丁，省编译预算。",
+      "status": "已用",
+      "where": "v3 guard 相似度 ≥ 0.92 去重"
+    },
+    {
+      "n": 14,
+      "g": 3,
+      "name": "EvoEngineer",
+      "full": "Mastering Automated CUDA Kernel Code Evolution with LLMs",
+      "arxiv": "2510.03760",
+      "org": "香港城大 等",
+      "take": "先探索后收敛：早期不喂历史代码防止锚定，后期再注入精英解收敛正确性。",
+      "status": "计划",
+      "where": "v4 内循环多次迭代时引入"
+    },
+    {
+      "n": 15,
+      "g": 3,
+      "name": "SWE-Perf",
+      "full": "Can Language Models Optimize Code Performance on Real-World Repositories?",
+      "arxiv": "2507.12415",
+      "org": "西安交大 / TikTok",
+      "take": "测速要抗噪：预热、重复、去离群、显著性；验收脚本硬禁修改测试与删功能。",
+      "status": "已用",
+      "where": "A/A 噪声底、禁改测试与评测"
+    },
+    {
+      "n": 16,
+      "g": 3,
+      "name": "KernelBench",
+      "full": "Can LLMs Write Efficient GPU Kernels?",
+      "arxiv": "2502.10517",
+      "org": "Stanford",
+      "take": "“执行报错 + profiler 画像”多轮反馈是必需品；优先攻多算子融合。",
+      "status": "已用",
+      "where": "v3 编译失败自主修复；v4 内循环"
+    },
+    {
+      "n": 17,
+      "g": 3,
+      "name": "MultiKernelBench",
+      "full": "A Multi-Platform Benchmark for Kernel Generation",
+      "arxiv": "2507.17773",
+      "org": "南京大学 / 浙大",
+      "take": "裸写国产后端 Pass@1 低于 2.5%，必须按算子类别配真实可编译范例和 API 头文件索引。",
+      "status": "预留",
+      "where": "边端适配阶段"
+    }
+  ],
+  "repos": [
+    {
+      "name": "EngineTailor",
+      "repo": "qhy991/EngineTailor",
+      "role": "同源基线",
+      "good": "三态隔离、AST 级只读守卫、A/A 校准 + 成对 A/B、WIN/ANTI/CONDITIONAL 经验卡片。",
+      "gap": "单链贪心爬山；战绩主要靠重写 3K 行独立小引擎和上百篇人工经验卡；控制面重（1713 个文件）。",
+      "we_take": "裁判体系整套吸收，搜索和自主性上做超越。"
+    },
+    {
+      "name": "KernelOPT",
+      "repo": "TorchedHat/KernelOPT",
+      "role": "融合检测与搜索树",
+      "good": "按张量依赖图自动识别 5 类可融合模式；UCB 搜索树可从任意叶子回溯。",
+      "gap": "面向单算子，不处理整个推理引擎。",
+      "we_take": "把融合机会变成中性事实喂给 Agent。"
+    },
+    {
+      "name": "AccelOpt",
+      "repo": "zhang677/AccelOpt",
+      "role": "极简闭环骨架",
+      "good": "8 个文件的 Planner → Executor → Summarizer，自动蒸馏正负经验。",
+      "gap": "面向 AWS Trainium 单算子。",
+      "we_take": "evo_loop 的控制循环骨架和经验账本。"
+    },
+    {
+      "name": "ShinkaEvolve",
+      "repo": "SakanaAI/ShinkaEvolve",
+      "role": "去重与多样性",
+      "good": "编译前相似度拒绝采样、岛屿多样性、元总结。",
+      "gap": "通用程序进化，不懂推理引擎。",
+      "we_take": "编译前补丁去重。"
+    },
+    {
+      "name": "ModelBlaster",
+      "repo": "ucb-bar/ModelBlaster",
+      "role": "预算守卫与多硬件",
+      "good": "确定性 Move-Set 预算守卫；多硬件 harness 解耦；持久化获胜核缓存。",
+      "gap": "依赖 NVIDIA 内部基础设施。",
+      "we_take": "方向切换守卫，以及换板子时的执行器抽象。"
+    }
+  ],
+  "principles": [
+    [
+      "运行期零人工提示",
+      "人类只造通用工具（代码查询、剖析、裁判、账本），不逐轮告诉 Agent 改哪个文件、怎么改。v2 因为外部指定文件和修复路线被评审判为“受控代码生成”，这是我们最大的教训。"
+    ],
+    [
+      "选手与裁判隔离",
+      "Agent 可以拿编译器和微基准，但碰不到裁判：永久冻结的正确性基准、隐藏用例、进程外核算的 A/B 结果和账本都在它够不着的地方。"
+    ],
+    [
+      "先测量再动手",
+      "瓶颈由 profiler 和 roofline 实测决定，不由经验猜。v3 改了 RoPE 却只省 0.19% 的时间，因为 87% 的时间在 GEMV 上。"
+    ],
+    [
+      "给 Agent 真正动手的能力",
+      "写一个比 cuBLAS 快的 GEMV 需要几十次“写—测—调”。只给一次盲写机会的补丁生成器做不到，所以 v4 改成内外双循环。"
+    ],
+    [
+      "诚实记账",
+      "云端数据一律标 proxy_only，不冒充边端成绩；没过 3% 就是 STOP，不美化。每一轮的提示、回复、查询、补丁、结果都进哈希链账本，可独立回放。"
+    ]
+  ],
+  "architecture": {
+    "version": "v4 内外双循环（三方共识，搭建中）",
+    "flow": [
+      [
+        "事实层",
+        "roofline_diag、profiler 事实表、repo_query 只读代码查询",
+        "告诉 Agent 时间花在哪、离硬件上限多远、代码在哪。"
+      ],
+      [
+        "Agent",
+        "gpt-6.2-sol（evo_loop 调用）",
+        "先写研究计划并取证，再提方案、写代码。只能通过结构化 JSON 动作调用工具。"
+      ],
+      [
+        "内循环（秒级）",
+        "bench_kernel：独立 nvcc 编译 + 数值对照 + 与 cuBLAS 比速度和带宽",
+        "一轮里可迭代 10–25 次，直到核在真实形状上稳定跑赢参考。"
+      ],
+      [
+        "外循环（分钟级）",
+        "干净沙箱按源码 SHA 重编，接入 InfiniLM，AB/BA 交错成对评测",
+        "只有外循环判 WIN 的改动才累积进下一轮。"
+      ],
+      [
+        "裁判与账本",
+        "永久 oracle、A/A 门禁、进程外核算、哈希链账本、replay 独立回放",
+        "Agent 不可写；评委可以一条命令重放全过程。"
+      ]
+    ],
+    "guards": [
+      "工具由控制器代调，编译命令、头文件、测试数据和计时器由平台锁定",
+      "开发与验收只交接设备核源码，不交接二进制",
+      "锁定 BF16 与 FP32 累加，禁止 TF32 / FP8 / 整数量化 / 跳算 / 答案缓存",
+      "A/B 私有依赖目录与独立进程，核对实际加载的库和真实命中次数",
+      "原版 CUDA Graph 开关的收益单列，不算 Agent 成绩"
+    ],
+    "files": [
+      [
+        "experiment_v3_l4.json / experiment_v4_l4.json",
+        "冻结的评测契约：模型、精度、用例、门槛"
+      ],
+      [
+        "mvp/modal_backend.py · mvp/modal_v4_backend.py",
+        "Modal L4 上的编译、正确性校验和成对测速"
+      ],
+      [
+        "mvp/repo_query.py",
+        "只读代码查询：列文件、搜文本、读区间、找符号、剖析事件映射源码"
+      ],
+      [
+        "mvp/guard.py",
+        "静态守卫：白名单、先读后改、降精度扫描、相似度去重"
+      ],
+      [
+        "mvp/evo_loop.py · mvp/evo_loop_v4.py",
+        "零提示编排器：研究计划 → 提案 → 评测 → 记忆"
+      ],
+      [
+        "mvp/replay_v3.py · mvp/replay_v4.py",
+        "独立完整性审计与远端复测"
+      ]
+    ],
+    "v4_scope": "第一版只攻 BF16 GEMV（同接口换核）；融合和 decode 图捕获要改宿主调用点，放到 GEMV 拿到 WIN 之后。"
+  },
+  "headroom": {
+    "note": "L4 + Qwen3-1.7B，batch=1 解码。每个 token 要读约 3.4 GB 权重，L4 带宽 300 GB/s，TPOT 理论下限约 11.5 ms，实测约 15.8 ms。v4 roofline 实测：cuBLAS 在各层 GEMV 上只用到 51–64% 的带宽（加权 188 GB/s），lm_head 用到 82%。原版打开 CUDA Graph 时 TPOT 15.89 → 15.46 ms，这是配置收益，单独记账。",
+    "rows": [
+      [
+        "定制 BF16 GEMV（各层带宽利用 51–64% → 85%+）",
+        "算子实现",
+        "15–25%"
+      ],
+      [
+        "RMSNorm / SwiGLU / QKV 等小算子融合",
+        "算子实现",
+        "5–10%"
+      ],
+      [
+        "decode 阶段 CUDA Graph",
+        "调度执行",
+        "≤ 5%"
+      ],
+      [
+        "推测解码（需组委会确认合规）",
+        "调度执行",
+        "可能 1.3–2×"
+      ]
+    ]
+  },
+  "iterations": [
+    {
+      "v": "调研",
+      "date": "2026-12-22",
+      "env": "—",
+      "what": "精读 17 篇论文，写成综述与技术架构报告。",
+      "why": "先弄清楚业界怎么做推理引擎自主优化。",
+      "result": "形成 4 组论文笔记和综述报告。",
+      "review": ""
+    },
+    {
+      "v": "v1 设计",
+      "date": "2026-12-22",
+      "env": "—",
+      "what": "三平面四角色的完整设计：九层索引、四级门禁、Embedding 去重、7 段压缩、平台期质询器、国产芯片自举。",
+      "why": "把论文里的好点子都装进来。",
+      "result": "只有文档，没有能跑的代码。",
+      "review": "Astra 评审 1：过度扩张的架构提案，不是可交付的系统。砍到最窄闭环。"
+    },
+    {
+      "v": "v2 MVP",
+      "date": "2026-12-22",
+      "env": "Kaggle T4 · Qwen2.5-0.5B",
+      "what": "5 个确定性脚本：剖析、提补丁、构建、校验、记账回放。Agent 只产出 SEARCH/REPLACE 补丁。",
+      "why": "先证明“提补丁 → 编译 → 正确性 → 测速 → 记账”这条链能真跑通。",
+      "result": "跑了 5 轮。最好的 R5 主测 TPOT +3.04%，保守复测 +2.63%，未过 3% 判 STOP；CopyKernel 1608 → 816。",
+      "review": "Astra 评审 2：文件和修复路线是外部指定的（--files / --focus-hint），属于受控代码生成，不是自主发现；基线与候选重测不对称。"
+    },
+    {
+      "v": "v3.0",
+      "date": "2026-12-23",
+      "env": "Modal L4 · Qwen3-1.7B",
+      "what": "删掉全部外部提示。新增只读代码查询、静态守卫、A/A 硬门禁、永久 oracle、零旁路审计和独立回放。",
+      "why": "回应自主性质疑：让 Agent 自己查码、自己定位。换到 Modal L4，摆脱 Kaggle 排队。",
+      "result": "4 轮：R1 STOP（TPOT +0.04%）；R2–R4 未交出有效补丁。R2 自己找到了 RoPE 融合，但目标在 csrc/models/，被白名单拦下。",
+      "review": "起飞前审查 9 项 P0 全部修复后 GO。"
+    },
+    {
+      "v": "v3.1",
+      "date": "2026-12-23",
+      "env": "Modal L4 · Qwen3-1.7B",
+      "what": "开放 csrc/models/，再跑 3 轮。",
+      "why": "v3.0 R2 的好想法被不合理的白名单挡掉。",
+      "result": "R1 把 RoPE 启动 896 → 448，正确性全过，但 TPOT 只 +0.04%（STOP）；R3 融合 QK Norm，-0.10%。",
+      "review": ""
+    },
+    {
+      "v": "诊断",
+      "date": "2026-12-23",
+      "env": "—",
+      "what": "对照赛题和原始剖析数据找根因。",
+      "why": "7 轮零提示实验端到端几乎没涨。",
+      "result": "87% 的 GPU 时间在 cuBLAS 的 gemvx 里（闭源，开放 third_party 也改不到）。REJECT 的几轮里 Agent 其实已经认出 gemvx 是大头，但手里没有能写新核、能测速的工具；它只是一次性盲写补丁的生成器。",
+      "review": "Astra 评审 v4 草案：三方向开放 GO，直接跑 4–6 轮 NO-GO；指出精度实为 BF16、编译耗时承诺不实等 4 项 P0。"
+    },
+    {
+      "v": "v4 双循环",
+      "date": "2026-12-23",
+      "env": "Modal L4 · Qwen3-1.7B",
+      "what": "把 Agent 从补丁生成器升级为研发 Agent：roofline 诊断、内循环 bench_kernel、外循环干净重编 E2E 验收、独立 .cu 编译通道。",
+      "why": "要拿到 E2E 提速，Agent 必须能自己“写—测—调”几十次。",
+      "result": "三方共识，条件 GO。第一版只攻 BF16 GEMV，防作弊先做最小版。12-23 当晚已打通：BF16 精度锁定、A/A 通过、空扩展零开销、隔离烟测命中 86586 次，内循环开始由 Agent 自主迭代 GEMV 核（实时进展见“实验”页）。",
+      "review": "Astra：最大漏洞是把任意候选 .so 加载进裁判进程 → 只交设备核源码。"
+    }
+  ],
+  "docs": [
+    [
+      "赛题摘录",
+      "docs/track2_spec_summary.md"
+    ],
+    [
+      "17 篇综述报告",
+      "reports/infini_edge_evo_agent_17papers_survey.md"
+    ],
+    [
+      "v1 设计",
+      "docs/agent_design_v1.md"
+    ],
+    [
+      "Astra 评审 1",
+      "docs/codex_astra63_review.md"
+    ],
+    [
+      "v2 MVP 规格",
+      "docs/mvp_spec_v2.md"
+    ],
+    [
+      "Astra 评审 2",
+      "docs/codex_astra63_review_v2.md"
+    ],
+    [
+      "代码库拆解与 v3 蓝图",
+      "docs/codebase_teardown_and_v3_blueprint.md"
+    ],
+    [
+      "v3 起飞前审查",
+      "docs/codex_astra63_v3_preflight.md"
+    ],
+    [
+      "v4 三方向草案",
+      "docs/v4_three_dimensions_plan.md"
+    ],
+    [
+      "Astra v4 评审",
+      "docs/codex_astra63_v4_review.md"
+    ],
+    [
+      "双循环提案",
+      "docs/opus55_two_loop_proposal.md"
+    ],
+    [
+      "双循环三方共识",
+      "docs/codex_astra63_two_loop_consensus.md"
+    ],
+    [
+      "中期报告草稿",
+      "reports/midterm_report_draft.md"
+    ]
+  ]
+}

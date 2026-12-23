@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfiniEvo · 启元 Agent 赛题二</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:#faf9f6;--fg:#1e1d1a;--mute:#6b665e;--line:#e3dfd7;--soft:#f1eee8;--link:#2d5079;--ok:#2f6b3a;--warn:#8a5a00;--bad:#9e3f30;--accent:#2d5079}
+@media(prefers-color-scheme:dark){:root{--bg:#101825;--fg:#e4ebf7;--mute:#9aa9c0;--line:#26344a;--soft:#162133;--link:#9ab7ff;--ok:#8fd19e;--warn:#f1c36b;--bad:#f1a08f;--accent:#9ab7ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+header{max-width:1080px;margin:0 auto;padding:28px 22px 0}
+.back{font-size:13px;color:var(--mute)}
+h1{font-size:24px;font-weight:600;margin:6px 0 2px}
+.sub{color:var(--mute);margin:0}
+nav{max-width:1080px;margin:18px auto 0;padding:0 22px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav a{padding:8px 14px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+nav a.on{color:var(--fg);border-color:var(--accent)}nav a:hover{text-decoration:none;color:var(--fg)}
+main{max-width:1080px;margin:0 auto;padding:22px 22px 60px}
+h2{font-size:18px;font-weight:600;margin:30px 0 10px}h2:first-child{margin-top:4px}
+h3{font-size:15px;font-weight:600;margin:20px 0 6px}
+p{margin:6px 0}
+.mute{color:var(--mute)}.small{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:transparent}
+.card .k{font-size:13px;color:var(--mute)}.card .v{font-size:20px;font-weight:600;margin-top:2px}.card .n{font-size:13px;color:var(--mute);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;border:1px solid var(--line);white-space:nowrap}
+.WIN,.PASS,.已用{color:var(--ok);border-color:currentColor}.STOP,.部分,.计划{color:var(--warn);border-color:currentColor}
+.REJECT,.FAIL{color:var(--bad);border-color:currentColor}.预留,.RUNNING{color:var(--mute)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+ol.plain,ul.plain{padding-left:20px;margin:6px 0}ol.plain li,ul.plain li{margin:6px 0}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:6px 0}dl.kv dt{color:var(--mute)}dl.kv dd{margin:0}
+.flow{display:flex;flex-direction:column;gap:0;max-width:760px}
+.step{border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.step b{display:block}.step .what{font-size:13px;color:var(--mute)}
+.arrow{text-align:center;color:var(--mute);line-height:1.4}
+.timeline{border-left:2px solid var(--line);margin-left:6px;padding-left:18px}
+.tl{position:relative;margin-bottom:22px}.tl:before{content:"";position:absolute;left:-25px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.tl .head{font-weight:600}.tl .head span{font-weight:400;color:var(--mute);font-size:13px;margin-left:8px}
+.tl dl{grid-template-columns:3.5em 1fr}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}
+tr.detail td{background:var(--soft);font-size:13px}
+pre{white-space:pre-wrap;word-break:break-all;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;max-height:420px;overflow:auto}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--accent)}
+.note{border-left:3px solid var(--line);padding:4px 12px;color:var(--mute);font-size:14px;margin:10px 0}
+footer{max-width:1080px;margin:0 auto;padding:0 22px 30px;color:var(--mute);font-size:12px}
+@media(max-width:640px){th.hide,td.hide{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/l/infini-evo">← Progress</a>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+const D = /*__DATA__*/null;
+const C = D.content;
+const REPO = 'https://github.com/joejoy-oss/infini-edge-evo-agent/blob/main/';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tag = (t, cls) => t ? `<span class="tag ${esc(cls ?? t)}">${esc(t)}</span>` : '';
+const pct = v => v == null ? '—' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${Number(v).toFixed(2)}%</span>`;
+const num = (v, d = 2) => v == null ? '—' : Number(v).toFixed(d);
+const doc = (label, path) => `<a href="${REPO}${esc(path)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+const TABS = [['', '总览'], ['refs', '参考'], ['ideas', '理念'], ['arch', '架构'], ['exp', '实验'], ['history', '迭代史']];
+
+function best() {
+  const ok = D.rounds.filter(r => r.correct && r.tpot != null);
+  return ok.reduce((a, r) => (a == null || r.tpot > a.tpot ? r : a), null);
+}
+function v4Best() {
+  const it = (D.v4?.rounds ?? []).flatMap(r => r.iters).filter(i => i.speedup != null);
+  return it.reduce((a, i) => (a == null || i.speedup > a.speedup ? i : a), null);
+}
+
+const pages = {
+  '': () => {
+    const b = best(), v = v4Best(), cost = C.cost;
+    const zero = D.rounds.filter(r => r.batch !== 'v2');
+    return `
+    <h2>赛题二在做什么</h2>
+    <p>${esc(C.spec.summary)}</p>
+    <table><tbody>${C.spec.rules.map(([k, t]) => `<tr><th>${esc(k)}</th><td>${esc(t)}</td></tr>`).join('')}</tbody></table>
+    <p class="small mute">优化方向（包括但不限于）：${C.spec.directions.map(esc).join('、')}。提交：${esc(C.spec.deliverables)}</p>
+
+    <h2>现在在哪</h2>
+    <div class="grid">
+      <div class="card"><div class="k">当前版本</div><div class="v">v4 双循环</div><div class="n">第一版只攻 BF16 GEMV</div></div>
+      <div class="card"><div class="k">过往最好 E2E（TPOT）</div><div class="v">${b ? pct(b.tpot) : '—'}</div><div class="n">${b ? `${esc(b.batch)} R${b.round} · ${esc(b.env)}` : ''} · 过关线 +3%</div></div>
+      <div class="card"><div class="k">零提示闭环轮次</div><div class="v">${zero.length} 轮</div><div class="n">有效补丁 ${zero.filter(r => r.correct).length} 轮，无 WIN</div></div>
+      <div class="card"><div class="k">v4 内循环最好 GEMV 加速</div><div class="v">${v ? '×' + v.speedup.toFixed(3) : '—'}</div><div class="n">${v ? `第 ${esc(v.seq)} 次迭代，尚未进外循环` : '尚未开始'}</div></div>
+      <div class="card"><div class="k">Modal 花费</div><div class="v">$${num(cost.spent)}</div><div class="n">剩 $${num(cost.remaining)} · 截至 ${esc(cost.as_of)}</div></div>
+    </div>
+    <p class="note">所有云端数据均为代理验证（proxy_only）：T4 / L4 上的结果只证明闭环能力，不代表边端成绩。</p>
+
+    <h2>还不知道的事</h2>
+    <table><tbody>${C.unknowns.map(([k, t]) => `<tr><th>${esc(k)}</th><td>${esc(t)}</td></tr>`).join('')}</tbody></table>
+
+    <h2>节点</h2>
+    <dl class="kv">${C.milestones.map(([d, t]) => `<dt>${esc(d)}</dt><dd>${esc(t)}</dd>`).join('')}</dl>
+
+    <h2>谁在做什么</h2>
+    <table><thead><tr><th>角色</th><th>谁</th><th>做什么</th></tr></thead>
+    <tbody>${C.roles.map(([r, w, t]) => `<tr><td>${esc(r)}</td><td>${esc(w)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table>`;
+  },
+
+  refs: () => `
+    <h2>17 篇论文</h2>
+    <p class="mute small">“状态”指这篇论文的点子在我们系统里落地到什么程度。精读笔记见 ${doc('papers/', 'papers')}，综述见 ${doc('17 篇综述报告', 'reports/infini_edge_evo_agent_17papers_survey.md')}。</p>
+    ${C.paper_groups.map((g, gi) => `
+      <h3>${esc(g)}</h3>
+      <table><thead><tr><th>#</th><th>论文</th><th class="hide">机构</th><th>我们借了什么</th><th>状态</th></tr></thead><tbody>
+      ${C.papers.filter(p => p.g === gi).map(p => `<tr>
+        <td class="num">${p.n}</td>
+        <td><a href="https://arxiv.org/abs/${esc(p.arxiv)}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a><div class="small mute">${esc(p.full)}</div></td>
+        <td class="hide small">${esc(p.org)}</td>
+        <td>${esc(p.take)}<div class="small mute">落点：${esc(p.where)}</div></td>
+        <td>${tag(p.status)}</td></tr>`).join('')}
+      </tbody></table>`).join('')}
+
+    <h2>5 个开源代码库</h2>
+    <p class="mute small">逐个读过源码。拆解全文：${doc('代码库拆解与 v3 蓝图', 'docs/codebase_teardown_and_v3_blueprint.md')}。</p>
+    <table><thead><tr><th>代码库</th><th>亮点</th><th>短板</th><th>我们拿什么</th></tr></thead><tbody>
+    ${C.repos.map(r => `<tr><td><a href="https://github.com/${esc(r.repo)}" target="_blank" rel="noopener"><b>${esc(r.name)}</b></a><div class="small mute">${esc(r.role)}</div></td>
+      <td>${esc(r.good)}</td><td>${esc(r.gap)}</td><td>${esc(r.we_take)}</td></tr>`).join('')}
+    </tbody></table>`,
+
+  ideas: () => `
+    <h2>我们的理念</h2>
+    <ol class="plain">${C.principles.map(([k, t]) => `<li><b>${esc(k)}</b><br>${esc(t)}</li>`).join('')}</ol>`,
+
+  arch: () => {
+    const A = C.architecture;
+    return `
+    <h2>整体架构 · ${esc(A.version)}</h2>
+    <div class="flow">${A.flow.map(([k, w, t], i) => `${i ? '<div class="arrow">↓</div>' : ''}
+      <div class="step"><b>${esc(k)}</b><div class="what">${esc(w)}</div><div>${esc(t)}</div></div>`).join('')}</div>
+    <p class="note">${esc(A.v4_scope)}</p>
+
+    <h3>防作弊底线</h3>
+    <ul class="plain">${A.guards.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+
+    <h3>代码文件</h3>
+    <table><tbody>${A.files.map(([f, t]) => `<tr><td><code>${esc(f)}</code></td><td>${esc(t)}</td></tr>`).join('')}</tbody></table>
+
+    <h2>性能上限在哪</h2>
+    <p>${esc(C.headroom.note)}</p>
+    <table><thead><tr><th>方向</th><th>赛题方向</th><th class="num">TPOT 预期</th></tr></thead>
+    <tbody>${C.headroom.rows.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="num">${esc(c)}</td></tr>`).join('')}</tbody></table>`;
+  },
+
+  exp: () => `${v4Panel()}
+    <h2>全部轮次</h2>
+    <p class="mute small">点一行看 Agent 的假设、裁决理由和 diff。TTFT / TPOT / 显存为改善百分比（正数更好）：v2 取保守复测值，v3 取 3 组成对中位数。WIN 门槛：正确性全过且 TPOT ≥ +3%。</p>
+    <table id="rounds"><thead><tr><th>批次</th><th class="num">轮</th><th>裁决</th><th>Agent 改了什么</th><th class="num">TTFT</th><th class="num">TPOT</th><th class="num hide">显存</th><th class="num hide">CUDA 启动</th><th>正确性</th></tr></thead>
+    <tbody>${D.rounds.map((r, i) => `
+      <tr class="row" data-i="${i}"><td>${esc(r.batch)}<div class="small mute">${esc(r.env)}</div></td><td class="num">${r.round}</td><td>${tag(r.verdict)}</td>
+      <td class="small">${r.files.length ? r.files.map(f => `<code>${esc(f)}</code>`).join('<br>') : '<span class="mute">未交出有效补丁</span>'}</td>
+      <td class="num">${pct(r.ttft)}</td><td class="num">${pct(r.tpot)}${r.tpot_main != null ? `<div class="small mute">主测 ${pct(r.tpot_main)}</div>` : ''}</td>
+      <td class="num hide">${pct(r.vram)}</td>
+      <td class="num hide small">${r.launches[0] ? `${r.launches[0]} → ${r.launches[1]}` : '—'}</td>
+      <td>${r.correct == null ? '—' : tag(r.correct ? 'PASS' : 'FAIL')}</td></tr>`).join('')}
+    </tbody></table>
+    ${aaTable()}`,
+
+  history: () => `
+    <h2>我们是怎么迭代过来的</h2>
+    <div class="timeline">${C.iterations.map(it => `
+      <div class="tl"><div class="head">${esc(it.v)}<span>${esc(it.date)}${it.env && it.env !== '—' ? ' · ' + esc(it.env) : ''}</span></div>
+      <dl class="kv"><dt>做了</dt><dd>${esc(it.what)}</dd><dt>为什么</dt><dd>${esc(it.why)}</dd><dt>结果</dt><dd>${esc(it.result)}</dd>
+      ${it.review ? `<dt>评审</dt><dd>${esc(it.review)}</dd>` : ''}</dl></div>`).join('')}</div>
+
+    <h2>文档</h2>
+    <ul class="plain">${C.docs.map(([k, p]) => `<li>${doc(k, p)} <span class="small mute">${esc(p)}</span></li>`).join('')}</ul>
+
+    <h2>提交记录</h2>
+    <table><tbody>${D.commits.map(([d, h, s]) => `<tr><td class="small mute num">${esc(d)}</td><td><code class="small">${esc(h)}</code></td><td class="small">${esc(s)}</td></tr>`).join('')}</tbody></table>`,
+};
+
+function v4Panel() {
+  const V = D.v4;
+  if (!V) return '';
+  const p = V.probe, rf = V.roofline, sm = V.smoke;
+  let h = '<h2>v4 实时进展</h2>';
+  if (p) h += `<h3>第 1 步 · 锁裁判</h3><dl class="kv">
+    <dt>实际精度</dt><dd>${esc(p.dtype)}（契约已改为与实际一致）</dd>
+    <dt>原版 TPOT</dt><dd>图关 ${num(p.graph_off, 3)} ms · 图开 ${num(p.graph_on, 3)} ms <span class="mute small">（图开关是配置收益，单列，不算 Agent 成绩）</span></dd>
+    <dt>空扩展开销</dt><dd>${num(p.noop_bridge, 3)} ms vs 原版 ${num(p.graph_off, 3)} ms</dd>
+    ${V.aa ? `<dt>A/A 噪声</dt><dd>${tag(V.aa.verdict === 'AA_CALIBRATED' ? 'PASS' : 'FAIL')} TPOT ${V.aa.tpot.map(x => x + '%').join(' / ')}</dd>` : ''}</dl>`;
+  if (rf) h += `<h3>Roofline 诊断（Agent 看到的事实）</h3>
+    <p class="small mute">L4 峰值带宽 ${rf.peak} GB/s；GEMV 加权有效带宽 ${num(rf.weighted, 1)} GB/s，约每 token ${num(rf.ms_per_tok, 2)} ms。</p>
+    <table><thead><tr><th>算子</th><th class="num">N × K</th><th class="num">有效带宽</th><th>占峰值</th><th class="num">占 GEMV 时间</th></tr></thead><tbody>
+    ${rf.shapes.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.N} × ${s.K}</td><td class="num">${num(s.effective_bw_gbs, 1)} GB/s</td>
+      <td><div class="bar" title="${num(s.pct_of_peak_bw, 1)}%"><i style="width:${Math.min(100, s.pct_of_peak_bw)}%"></i></div><span class="small">${num(s.pct_of_peak_bw, 1)}%</span></td>
+      <td class="num">${num(s.share_of_gemv_time_pct, 1)}%</td></tr>`).join('')}</tbody></table>`;
+  if (sm) h += `<h3>第 2 步 · 隔离烟测</h3><p>${tag(sm.verdict)} 一个朴素样例核独立编译 ${num(sm.compile_s, 1)} 秒，候选进程真实命中 ${sm.hits} 次，正确性全过；TPOT ${pct(sm.tpot)}，按预期被拒。证明通道、命中核验和裁判都在工作。</p>`;
+  for (const r of V.rounds) {
+    const b = r.iters.filter(i => i.speedup != null).reduce((a, i) => (a == null || i.speedup > a.speedup ? i : a), null);
+    h += `<h3>${esc(r.round)} · 内循环 ${tag(r.status)}</h3>
+      <p class="small mute">开始于 ${esc(r.started)}。Agent 每次提交一个 GEMV 核源码，平台编译、对照数值、在真实形状上与 cuBLAS 比速度。加速比 >1 表示比 cuBLAS 快。${b ? `目前最好 ×${b.speedup.toFixed(4)}（第 ${esc(b.seq)} 次）。` : ''}</p>
+      <table><thead><tr><th class="num">#</th><th class="num">时间</th><th class="num">GEMV 加速</th><th>Agent 这次的想法（原话）</th></tr></thead><tbody>
+      ${r.iters.map(i => `<tr><td class="num">${esc(i.seq)}</td><td class="num small">${esc((i.time || '').slice(11, 16))}</td>
+        <td class="num">${i.speedup == null ? tag(i.stage, 'FAIL') : `<span class="${i.speedup > 1 ? 'pos' : 'neg'}">×${i.speedup.toFixed(4)}</span>`}</td>
+        <td class="small">${esc(i.hypothesis)}</td></tr>`).join('')}</tbody></table>
+      ${r.e2e ? `<p>外循环 E2E：${tag(r.e2e.verdict)} TPOT ${pct(r.e2e.tpot)} · TTFT ${pct(r.e2e.ttft)}</p>` : '<p class="small mute">外循环 E2E 尚未开始。</p>'}`;
+  }
+  return h;
+}
+
+function aaTable() {
+  const rows = Object.entries(D.aa).filter(([, v]) => v);
+  if (!rows.length) return '';
+  return `<h3>A/A 噪声底（同一基线自己对比自己）</h3><table><thead><tr><th>批次</th><th>结果</th><th>TPOT 三组</th><th>TTFT 三组</th></tr></thead><tbody>
+    ${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${tag(v.verdict === 'AA_CALIBRATED' ? 'PASS' : 'FAIL')}</td><td class="small">${v.tpot.join(' / ')} %</td><td class="small">${v.ttft.join(' / ')} %</td></tr>`).join('')}</tbody></table>`;
+}
+
+function detail(r) {
+  return `<tr class="detail"><td colspan="9">
+    ${r.target ? `<p><b>目标</b> <code>${esc(r.target)}</code></p>` : ''}
+    <p><b>Agent 的假设</b> ${esc(r.hypothesis) || '<span class="mute">无</span>'}</p>
+    <p><b>裁决理由</b> ${r.reasons.map(esc).join('；')}</p>
+    <p class="mute">${esc(r.mode)}${r.queries != null ? ` · 只读查询 ${r.queries} 次` : ''}${r.tpot_ms[0] ? ` · TPOT ${num(r.tpot_ms[0], 3)} → ${num(r.tpot_ms[1], 3)} ms` : ''}</p>
+    ${r.diff ? `<pre>${esc(r.diff)}</pre>` : ''}</td></tr>`;
+}
+
+function render() {
+  const key = location.hash.replace(/^#\/?/, '');
+  const page = pages[key] ? key : '';
+  document.getElementById('nav').innerHTML = TABS.map(([k, t]) => `<a href="#/${k}" class="${k === page ? 'on' : ''}">${t}</a>`).join('');
+  document.getElementById('main').innerHTML = pages[page]();
+  window.scrollTo(0, 0);
+  const table = document.getElementById('rounds');
+  if (table) table.addEventListener('click', e => {
+    const tr = e.target.closest('tr.row');
+    if (!tr) return;
+    const next = tr.nextElementSibling;
+    if (next?.classList.contains('detail')) return next.remove();
+    tr.insertAdjacentHTML('afterend', detail(D.rounds[tr.dataset.i]));
+  });
+}
+
+document.getElementById('title').textContent = C.title;
+document.getElementById('subtitle').textContent = C.subtitle;
+document.getElementById('foot').textContent = `数据生成于 ${D.generated_at} · 由 dashboard/export.py 从实验账本导出`;
+addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
