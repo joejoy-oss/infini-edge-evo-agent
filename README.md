@@ -34,62 +34,9 @@ InfiniEvo 是一个能自主优化 [InfiniLM](https://github.com/InfiniTensor/In
 
 ## 系统架构
 
-```mermaid
-flowchart TB
-    subgraph Human["人提供（智能体无权修改）"]
-        KB["先验知识库 kb_v6<br/>赛题规则 · roofline · Amdahl<br/>投机解码 · 权重共享 · 融合 · 启动开销 …"]
-        Contract["评测契约 experiment_v6_x.json<br/>冻结的负载 / 精度 / 配置 / 预算"]
-        Judge["裁判<br/>正式 AB/BA 配对评测 + 正确性门禁"]
-    end
+![InfiniEvo 系统架构](docs/figures/architecture.png)
 
-    subgraph Controller["控制器 mvp/evo_loop_v6_2.py"]
-        Prompt["每步提示词<br/>契约 + 知识库索引 + 工作笔记 + 最近证据"]
-        Budget["预算守卫<br/>花费 · 墙钟 · 编译 · 提交 · 工具输出"]
-        Verifier["证据校验器<br/>引用的证据编号必须存在且一致"]
-        Ledger["哈希链账本<br/>ledger.jsonl · spend_ledger.json"]
-    end
-
-    Agent["智能体大脑<br/>gpt-6.2-sol（codex exec，隔离环境）"]
-
-    subgraph Tools["工具注册表 probe_registry"]
-        Probe["探测工具<br/>profile · bandwidth_probe · memory_* ·<br/>execution_trace · read_config · repo_query · calc · knowledge_search"]
-        Action["动手工具<br/>workspace_patch · workspace_build · quick_bench ·<br/>quick_correctness · gpu_experiment · revert · diff"]
-    end
-
-    subgraph Cloud["Modal NVIDIA L4"]
-        WS["候选工作区<br/>InfiniLM 全源码树（Modal Volume，可叠加）"]
-        Base["原版 InfiniLM<br/>@1510c26"]
-    end
-
-    KB --> Prompt
-    Contract --> Prompt
-    Prompt --> Agent
-    Agent -- "决策 JSON：NEED_EVIDENCE / EXPERIMENT / SUBMIT / NO_GO" --> Verifier
-    Verifier --> Budget
-    Budget --> Probe
-    Budget --> Action
-    Probe --> Base
-    Action --> WS
-    Probe -- 证据 --> Ledger
-    Action -- 证据 --> Ledger
-    Ledger --> Prompt
-    Budget -- SUBMIT --> Judge
-    Judge --> WS
-    Judge --> Base
-    Judge -- "WIN / REJECT" --> Ledger
-```
-
-一次完整运行分三个阶段：
-
-```mermaid
-flowchart LR
-    D["① 诊断<br/>空记忆，只读探测<br/>输出 PURSUE / NO_GO / TOOL_GAP"] --> R["② 方向排序门<br/>覆盖官方三方向 + 每类知识库技术 + 其他<br/>每项给上界公式或排除理由"]
-    R --> E["③ 研发<br/>改源码 → 编译 → 快速测速 → 自检<br/>失败则自修或回滚，可叠加多个改动"]
-    E -- SUBMIT --> J{"正式评测<br/>AB/BA × 2<br/>FP32 门禁 + 逐字一致"}
-    J -- WIN --> E
-    J -- REJECT --> E
-    E -- NO_GO / 预算耗尽 --> F["输出最佳候选<br/>与对比表"]
-```
+![一次自主研发运行](docs/figures/autonomous_run.png)
 
 各组件的细节、决策协议、预算、正确性门禁和防作弊措施见 [docs/architecture.md](docs/architecture.md)。
 

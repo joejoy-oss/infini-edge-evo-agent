@@ -14,83 +14,11 @@
 
 ## 2. 组件总览
 
-```mermaid
-flowchart TB
-    subgraph Human["人提供（冻结）"]
-        KB["先验知识库<br/>kb_v6/knowledge_cards_v6_1.json<br/>30 张通用卡片"]
-        Contract["评测契约<br/>experiment_v6_2_l4.json"]
-        Judge["裁判<br/>official_submit_eval_l4"]
-    end
-
-    subgraph Local["本地控制器 mvp/evo_loop_v6_2.py"]
-        PB["提示词构建<br/>契约 · 知识库索引 ≤4KiB ·<br/>工作笔记 · 最近两轮证据"]
-        Iso["隔离调用<br/>call_codex_isolated"]
-        Parse["决策解析"]
-        EV["证据校验<br/>evidence_verifier.py"]
-        BG["预算守卫<br/>ModalSpendGuard + 计数器"]
-        LG["账本<br/>ledger.jsonl · tool_trace.jsonl ·<br/>spend_ledger.json · evidence/"]
-    end
-
-    LLM["gpt-6.2-sol<br/>codex exec"]
-
-    subgraph Modal["Modal · NVIDIA L4"]
-        PA["探测应用<br/>modal_v6_probes.py"]
-        AA["动手应用<br/>modal_v6_1_actions.py"]
-        VOL[("Modal Volume<br/>候选工作区 cand_XX")]
-        ORIG["原版 InfiniLM @1510c26"]
-    end
-
-    KB --> PB
-    Contract --> PB
-    LG --> PB
-    PB --> Iso --> LLM --> Parse
-    Parse --> EV --> BG
-    BG -- 探测 --> PA --> ORIG
-    BG -- 动手 --> AA --> VOL
-    BG -- SUBMIT --> Judge
-    Judge --> VOL
-    Judge --> ORIG
-    PA --> LG
-    AA --> LG
-    Judge --> LG
-```
+![InfiniEvo 系统架构](figures/architecture.png)
 
 ## 3. 运行流程
 
-```mermaid
-stateDiagram-v2
-    state "工具自测" as SelfTest
-    state "诊断（空记忆，只读）" as Diag
-    state "方向排序门" as Rank
-    state "研发" as RD
-    state "输出最佳候选与对比表" as Done
-
-    [*] --> SelfTest
-    SelfTest --> Diag: 全部工具通过
-    SelfTest --> [*]: 任一工具失败，禁止正式运行
-    Diag --> Diag: NEED_EVIDENCE
-    Diag --> Rank: PURSUE，证据校验通过
-    Diag --> [*]: NO_GO / TOOL_GAP
-    Rank --> Rank: 方向表不完整，打回（最多 3 次）
-    Rank --> RD: 方向表完整
-
-    state RD {
-        state "思考与决策" as Think
-        state "取证" as Probe
-        state "实验：补丁、编译、快速测速、自检" as Exp
-        state "正式评测" as Submit
-        [*] --> Think
-        Think --> Probe: NEED_EVIDENCE
-        Probe --> Think
-        Think --> Exp: EXPERIMENT
-        Exp --> Think: 成功或失败都返回，可修复或回滚
-        Think --> Submit: SUBMIT
-        Submit --> Think: WIN / NO_GAIN / REJECT
-    }
-
-    RD --> Done: NO_GO 或预算耗尽
-    Done --> [*]
-```
+![一次自主研发运行](figures/autonomous_run.png)
 
 ### 3.1 诊断阶段
 
@@ -156,18 +84,15 @@ stateDiagram-v2
 
 ## 5. 裁判
 
-```mermaid
-flowchart LR
-    S["SUBMIT cand_XX"] --> C1{"config_only?"}
-    C1 -- 是 --> X1["CONFIG_ONLY_DISQUALIFIED"]
-    C1 -- 否 --> G["正确性门禁"]
-    G -- 不通过 --> X2["REJECT"]
-    G -- 通过 --> P["AB/BA 配对 × 2<br/>每组预热 2、计时 4"]
-    P --> M{"判定"}
-    M -- "TPOT 或吞吐中位数 ≥2%<br/>或 TTFT ≥5%<br/>或显存 ≥3%<br/>（速度类要求两组都为正）" --> W["WIN"]
-    M -- "TPOT / 吞吐 < −3%<br/>或显存 < −5%" --> X3["REJECT_REGRESSION"]
-    M -- 其他 --> N["NO_GAIN"]
-```
+| 判定 | 条件 |
+|---|---|
+| `CONFIG_ONLY_DISQUALIFIED` | 改动只是翻转了已有配置开关 |
+| `REJECT` | 正确性门禁不通过 |
+| `WIN` | 正确性通过，且满足任一项：TPOT 或吞吐的中位数改善 ≥2%，TTFT 改善 ≥5%（速度类要求两组都为正）；或显存降低 ≥3% |
+| `REJECT_REGRESSION` | TPOT 或吞吐退化超过 3%，或显存增加超过 5% |
+| `NO_GAIN` | 其他情况 |
+
+裁判在两组 AB/BA 配对中交替运行原版和候选，每组预热 2 次、计时 4 次。
 
 正确性门禁有两项：
 
@@ -193,16 +118,10 @@ flowchart LR
 
 ## 7. 隔离与可审计性
 
-```mermaid
-flowchart LR
-    subgraph Call["每一次智能体调用"]
-        H["新建临时 HOME 和 CODEX_HOME"] --> L["只链接凭据文件<br/>+ 仅含 provider 的 config.toml"]
-        L --> R["codex exec"]
-        R --> V["核验会话日志<br/>loaded_user_instruction_files = []<br/>不加载 AGENTS.md / skills / memories / MCP / hooks"]
-    end
-    V --> Led["哈希链账本"]
-    Led --> Rep["replay_v6_2.py<br/>独立重放：哈希链、证据文件、隔离、花费"]
-```
+每次调用智能体时：
+- 新建临时的 `HOME` 和 `CODEX_HOME`，其中只链接凭据文件和一个只含 provider 设置的 `config.toml`；
+- 调用结束后核验会话日志，确认 `loaded_user_instruction_files = []`，没有加载 AGENTS.md、skills、memories、MCP 或 hooks；
+- 核验结果写入哈希链账本，`replay_v6_2.py` 可以独立重放，核对哈希链、证据文件、隔离性和花费。
 
 v3 到 v6.0 初期，内层智能体曾加载宿主机上的全局指令文件。其中的“禁止个人消费”条款导致智能体拒绝使用付费探测。修复后，每一步都核验隔离是否生效。
 

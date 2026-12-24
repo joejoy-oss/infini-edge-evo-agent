@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 860" width="1600" height="860" font-family="'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif" role="img" aria-label="一次自主研发运行：诊断、方向排序、研发、正式评测，以及最终成绩">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<rect width="1600" height="860" fill="#FFFFFF"/>
+<text x="60" y="72" font-size="34" font-weight="700" fill="#0F172A">一次自主研发运行</text>
+<text x="60" y="110" font-size="18" fill="#64748B">以 v6.1 → v6.2 两次正式运行为例 · Qwen3-1.7B · NVIDIA L4 · 全程无人指定方向</text>
+<rect x="60" y="160" width="325" height="310" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<circle cx="100" cy="206" r="18" fill="#2563EB"/><text x="100" y="213" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="130" y="214" font-size="22" font-weight="700" fill="#0F172A">诊断</text>
+<text x="84" y="260" font-size="15" fill="#475569">只用只读探测，不改任何代码</text>
+<text x="84" y="288" font-size="15" fill="#475569">每个结论都要引用证据编号</text>
+<line x1="84" y1="320" x2="361" y2="320" stroke="#E2E8F0"/>
+<text x="84" y="352" font-size="13.5" font-weight="700" fill="#2563EB">本次运行</text>
+<text x="84" y="384" font-size="15.5" fill="#0F172A">首轮空记忆，列出全部张量后</text>
+<text x="84" y="412" font-size="15.5" fill="#0F172A">发现 lm_head 与 embed_tokens</text>
+<text x="84" y="440" font-size="15.5" fill="#0F172A">逐位相同，各占 593.5 MiB</text>
+<line x1="391" y1="315.0" x2="439" y2="315.0" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="445" y="160" width="325" height="310" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<circle cx="485" cy="206" r="18" fill="#2563EB"/><text x="485" y="213" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="515" y="214" font-size="22" font-weight="700" fill="#0F172A">方向排序门</text>
+<text x="469" y="260" font-size="15" fill="#475569">覆盖官方三个方向与每类技术</text>
+<text x="469" y="288" font-size="15" fill="#475569">每项给出收益上界或排除理由</text>
+<line x1="469" y1="320" x2="746" y2="320" stroke="#E2E8F0"/>
+<text x="469" y="352" font-size="13.5" font-weight="700" fill="#2563EB">本次运行</text>
+<text x="469" y="384" font-size="15.5" fill="#0F172A">逐一评估 10 个方向</text>
+<text x="469" y="412" font-size="15.5" fill="#0F172A">缺项会被控制器打回</text>
+<line x1="776" y1="315.0" x2="824" y2="315.0" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="830" y="160" width="325" height="310" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<circle cx="870" cy="206" r="18" fill="#2563EB"/><text x="870" y="213" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="900" y="214" font-size="22" font-weight="700" fill="#0F172A">研发</text>
+<text x="854" y="260" font-size="15" fill="#475569">改源码 → 编译 → 测速 → 自检</text>
+<text x="854" y="288" font-size="15" fill="#475569">失败了自己修复或回滚</text>
+<line x1="854" y1="320" x2="1131" y2="320" stroke="#E2E8F0"/>
+<text x="854" y="352" font-size="13.5" font-weight="700" fill="#2563EB">本次运行</text>
+<text x="854" y="384" font-size="15.5" fill="#0F172A">跨 Python 调度器与 C++ 模型层</text>
+<text x="854" y="412" font-size="15.5" fill="#0F172A">累计修改 15 个引擎文件</text>
+<text x="854" y="440" font-size="15.5" fill="#0F172A">逐个叠加出 3 个候选</text>
+<line x1="1161" y1="315.0" x2="1209" y2="315.0" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="1215" y="160" width="325" height="310" rx="16" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+<circle cx="1255" cy="206" r="18" fill="#15803D"/><text x="1255" y="213" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1285" y="214" font-size="22" font-weight="700" fill="#0F172A">正式评测</text>
+<text x="1239" y="260" font-size="15" fill="#475569">原版与候选 AB/BA 配对实测</text>
+<text x="1239" y="288" font-size="15" fill="#475569">FP32 门禁 + 贪心逐字一致</text>
+<line x1="1239" y1="320" x2="1516" y2="320" stroke="#BBF7D0"/>
+<text x="1239" y="352" font-size="13.5" font-weight="700" fill="#15803D">本次运行</text>
+<text x="1239" y="384" font-size="15.5" fill="#0F172A" font-weight="700">判定 WIN</text>
+<text x="1239" y="412" font-size="15.5" fill="#0F172A">192/192 token 与原版逐字一致</text>
+<path d="M1377.5 470 V514 H992.5 V476" fill="none" stroke="#15803D" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="1185.0" y="540" font-size="14.5" fill="#15803D" text-anchor="middle">WIN 的候选成为新基线，继续叠加优化</text>
+<text x="60" y="600" font-size="22" font-weight="700" fill="#0F172A">最终成绩 · 对比原版 InfiniLM</text>
+<rect x="60" y="622" width="325" height="140" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="88" y="692" font-size="46" font-weight="700" fill="#15803D">−44.5%</text>
+<text x="88" y="724" font-size="17" font-weight="700" fill="#0F172A">首 token 延迟</text>
+<text x="88" y="748" font-size="14" fill="#64748B">并发 4 请求 · 调度方向</text>
+<rect x="445" y="622" width="325" height="140" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="473" y="692" font-size="46" font-weight="700" fill="#15803D">+9.96%</text>
+<text x="473" y="724" font-size="17" font-weight="700" fill="#0F172A">总吞吐</text>
+<text x="473" y="748" font-size="14" fill="#64748B">并发 4 请求 · 调度方向</text>
+<rect x="830" y="622" width="325" height="140" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="858" y="692" font-size="46" font-weight="700" fill="#15803D">−9.05%</text>
+<text x="858" y="724" font-size="17" font-weight="700" fill="#0F172A">端到端延迟</text>
+<text x="858" y="748" font-size="14" fill="#64748B">并发 4 请求</text>
+<rect x="1215" y="622" width="325" height="140" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="1243" y="692" font-size="46" font-weight="700" fill="#15803D">−14.1%</text>
+<text x="1243" y="724" font-size="17" font-weight="700" fill="#0F172A">峰值显存</text>
+<text x="1243" y="748" font-size="14" fill="#64748B">单请求 · 内存方向</text>
+<text x="60" y="806" font-size="14.5" fill="#64748B">贪心输出 192/192 token 与原版逐字一致；单请求解码速度持平；速度收益要求并发请求等长且同时到达。</text>
+<text x="60" y="832" font-size="14.5" fill="#64748B">Modal NVIDIA L4 · Qwen3-1.7B BF16 · 静态 KV 缓存 · AB/BA 配对两组取中位数。</text>
+</svg>

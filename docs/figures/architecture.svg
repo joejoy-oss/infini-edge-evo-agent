@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 990" width="1600" height="990" font-family="'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif" role="img" aria-label="InfiniEvo 系统架构：人提供知识、契约和裁判，智能体调用工具在 GPU 上探测和修改引擎，提交候选由裁判配对实测">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+  </defs>
+  <rect width="1600" height="990" fill="#FFFFFF"/>
+
+  <!-- header -->
+  <text x="60" y="72" font-size="34" font-weight="700" fill="#0F172A">InfiniEvo 系统架构</text>
+  <text x="60" y="110" font-size="18" fill="#64748B">人只提供知识、工具和裁判；优化方向、代码修改和取舍全部由智能体自己决定</text>
+
+  <!-- panel A: human -->
+  <rect x="60" y="150" width="340" height="470" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="84" y="190" font-size="20" font-weight="700" fill="#0F172A">人提供</text>
+  <text x="376" y="190" font-size="13" fill="#64748B" text-anchor="end">冻结 · 智能体不可修改</text>
+
+  <rect x="84" y="210" width="292" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="104" y="248" font-size="18" font-weight="700" fill="#0F172A">先验知识库</text>
+  <text x="104" y="278" font-size="14.5" fill="#475569">30 张通用原理卡片</text>
+  <text x="104" y="304" font-size="14.5" fill="#475569">只讲原理与方法，不给答案</text>
+
+  <rect x="84" y="342" width="292" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="104" y="380" font-size="18" font-weight="700" fill="#0F172A">评测契约</text>
+  <text x="104" y="410" font-size="14.5" fill="#475569">负载 · 精度 · 配置全部冻结</text>
+  <text x="104" y="436" font-size="14.5" fill="#475569">花费 · 时长 · 编译次数设上限</text>
+
+  <rect x="84" y="474" width="292" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="104" y="512" font-size="18" font-weight="700" fill="#0F172A">裁判</text>
+  <text x="104" y="542" font-size="14.5" fill="#475569">原版与候选 AB/BA 配对实测</text>
+  <text x="104" y="568" font-size="14.5" fill="#475569">FP32 门禁 + 贪心逐字一致</text>
+
+  <!-- panel B: agent -->
+  <rect x="480" y="150" width="520" height="470" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="504" y="190" font-size="20" font-weight="700" fill="#1D4ED8">智能体</text>
+  <text x="976" y="190" font-size="13" fill="#3B82F6" text-anchor="end">自主决策</text>
+
+  <rect x="504" y="210" width="472" height="120" rx="12" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="740" y="256" font-size="19" font-weight="700" fill="#0F172A" text-anchor="middle">推理模型 gpt-6.2-sol</text>
+  <text x="740" y="288" font-size="14.5" fill="#475569" text-anchor="middle">阅读证据 → 提出假设 → 选择下一步</text>
+  <text x="740" y="312" font-size="13" fill="#94A3B8" text-anchor="middle">每次调用新建隔离环境，不加载任何外部指令</text>
+
+  <text x="504" y="362" font-size="14" fill="#64748B">每一步输出一个决策</text>
+  <rect x="504" y="376" width="228" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="618" y="404" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">取证</text>
+  <text x="618" y="426" font-size="12.5" fill="#64748B" text-anchor="middle">NEED_EVIDENCE</text>
+  <rect x="748" y="376" width="228" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="862" y="404" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">实验</text>
+  <text x="862" y="426" font-size="12.5" fill="#64748B" text-anchor="middle">EXPERIMENT</text>
+  <rect x="504" y="452" width="228" height="64" rx="10" fill="#2563EB"/>
+  <text x="618" y="480" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">提交</text>
+  <text x="618" y="502" font-size="12.5" fill="#DBEAFE" text-anchor="middle">SUBMIT</text>
+  <rect x="748" y="452" width="228" height="64" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="862" y="480" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">终止</text>
+  <text x="862" y="502" font-size="12.5" fill="#64748B" text-anchor="middle">NO_GO</text>
+
+  <rect x="504" y="532" width="472" height="64" rx="10" fill="#DBEAFE"/>
+  <text x="740" y="570" font-size="15" fill="#1E3A8A" text-anchor="middle"><tspan font-weight="700">控制器</tspan>　证据校验 · 预算守卫 · 隔离核验 · 工作笔记</text>
+
+  <!-- panel C: tools -->
+  <rect x="1080" y="150" width="460" height="470" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="1104" y="190" font-size="20" font-weight="700" fill="#0F172A">工具</text>
+  <text x="1516" y="190" font-size="13" fill="#64748B" text-anchor="end">每个工具有版本号和自测</text>
+
+  <rect x="1104" y="210" width="200" height="386" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1124" y="246" font-size="17" font-weight="700" fill="#0F172A">探测 · 只读</text>
+  <g font-size="15" fill="#334155">
+    <circle cx="1130" cy="281" r="3" fill="#94A3B8"/><text x="1142" y="286">性能剖析</text>
+    <circle cx="1130" cy="319" r="3" fill="#94A3B8"/><text x="1142" y="324">带宽探测</text>
+    <circle cx="1130" cy="357" r="3" fill="#94A3B8"/><text x="1142" y="362">张量清单</text>
+    <circle cx="1130" cy="395" r="3" fill="#94A3B8"/><text x="1142" y="400">逐位比对</text>
+    <circle cx="1130" cy="433" r="3" fill="#94A3B8"/><text x="1142" y="438">调用计数</text>
+    <circle cx="1130" cy="471" r="3" fill="#94A3B8"/><text x="1142" y="476">源码查询</text>
+    <circle cx="1130" cy="509" r="3" fill="#94A3B8"/><text x="1142" y="514">计算器</text>
+    <circle cx="1130" cy="547" r="3" fill="#94A3B8"/><text x="1142" y="552">知识库检索</text>
+  </g>
+
+  <rect x="1316" y="210" width="200" height="386" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1336" y="246" font-size="17" font-weight="700" fill="#0F172A">动手 · 独立工作区</text>
+  <g font-size="15" fill="#334155">
+    <circle cx="1342" cy="281" r="3" fill="#94A3B8"/><text x="1354" y="286">修改整个源码树</text>
+    <circle cx="1342" cy="319" r="3" fill="#94A3B8"/><text x="1354" y="324">增量编译</text>
+    <circle cx="1342" cy="357" r="3" fill="#94A3B8"/><text x="1354" y="362">快速测速</text>
+    <circle cx="1342" cy="395" r="3" fill="#94A3B8"/><text x="1354" y="400">正确性自检</text>
+    <circle cx="1342" cy="433" r="3" fill="#94A3B8"/><text x="1354" y="438">GPU 实验沙箱</text>
+    <circle cx="1342" cy="471" r="3" fill="#94A3B8"/><text x="1354" y="476">回滚 · 查看补丁</text>
+  </g>
+
+  <!-- arrows A <-> B -->
+  <line x1="376" y1="270" x2="500" y2="270" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="440" y="260" font-size="13.5" fill="#475569" text-anchor="middle">每步附索引</text>
+  <line x1="376" y1="402" x2="500" y2="402" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="440" y="392" font-size="13.5" fill="#475569" text-anchor="middle">约束</text>
+  <line x1="502" y1="496" x2="380" y2="496" stroke="#2563EB" stroke-width="2.5" marker-end="url(#ab)"/>
+  <text x="440" y="486" font-size="13.5" fill="#2563EB" text-anchor="middle" font-weight="700">提交候选</text>
+  <line x1="378" y1="566" x2="502" y2="566" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="440" y="588" font-size="13.5" fill="#475569" text-anchor="middle">判定结果</text>
+
+  <!-- arrows B <-> C -->
+  <line x1="1000" y1="330" x2="1076" y2="330" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="1040" y="320" font-size="13.5" fill="#475569" text-anchor="middle">调用</text>
+  <line x1="1080" y1="410" x2="1004" y2="410" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="1040" y="400" font-size="13.5" fill="#475569" text-anchor="middle">证据</text>
+
+  <!-- panel D: GPU -->
+  <rect x="480" y="690" width="1060" height="170" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="504" y="728" font-size="18" font-weight="700" fill="#0F172A">执行环境 · Modal NVIDIA L4</text>
+
+  <rect x="504" y="752" width="260" height="84" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="634" y="786" font-size="17" font-weight="700" fill="#0F172A" text-anchor="middle">原版 InfiniLM</text>
+  <text x="634" y="814" font-size="13.5" fill="#64748B" text-anchor="middle">固定 @1510c26 · 作为基线</text>
+  <text x="802" y="800" font-size="18" font-weight="700" fill="#94A3B8" text-anchor="middle">vs</text>
+
+  <text x="840" y="742" font-size="13" fill="#64748B">候选工作区 · 逐个叠加</text>
+  <rect x="840" y="752" width="200" height="84" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="940" y="786" font-size="16" font-weight="700" fill="#0F172A" text-anchor="middle">cand_01</text>
+  <text x="940" y="814" font-size="14" fill="#475569" text-anchor="middle">权重共享</text>
+  <line x1="1040" y1="794" x2="1064" y2="794" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="1068" y="752" width="200" height="84" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1168" y="786" font-size="16" font-weight="700" fill="#0F172A" text-anchor="middle">cand_02</text>
+  <text x="1168" y="814" font-size="14" fill="#475569" text-anchor="middle">+ 合并预填充</text>
+  <line x1="1268" y1="794" x2="1292" y2="794" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="1296" y="752" width="220" height="84" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+  <text x="1406" y="786" font-size="16" font-weight="700" fill="#14532D" text-anchor="middle">cand_03 · WIN</text>
+  <text x="1406" y="814" font-size="14" fill="#166534" text-anchor="middle">+ 末位置投影</text>
+
+  <!-- arrows to GPU -->
+  <line x1="1310" y1="620" x2="1310" y2="686" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="1322" y="660" font-size="13.5" fill="#475569">在 GPU 上执行</text>
+  <path d="M230 594 V780 H476" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="244" y="770" font-size="13.5" fill="#475569">配对实测</text>
+
+  <!-- ledger strip -->
+  <rect x="60" y="900" width="1480" height="56" rx="12" fill="#F1F5F9"/>
+  <text x="800" y="935" font-size="16" fill="#334155" text-anchor="middle"><tspan font-weight="700">全过程记账</tspan>　每步提示词、回复、原始证据和花费写入哈希链账本，评审可独立回放</text>
+</svg>
