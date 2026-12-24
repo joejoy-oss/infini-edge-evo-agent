@@ -1,1 +1,0 @@
-{"matches": 1, "ok": true, "output": "/__modal/volumes/vo-cE7wcgQKPriBz45ZGcxNDe/src/InfiniLM/csrc/layers/quantization/w4_marlin_adapter.cpp:98:        require(config.value(\"version\", std::string(\"gemm\")) == \"gemm\" || config.value(\"version\", std::string(\"gemm\")) == \"GEMM\", \"AWQ GEMV packing is unsupported\");", "truncated": false}

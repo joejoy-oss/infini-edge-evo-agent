@@ -1,0 +1,123 @@
+{
+  "contract_version": "v6.2-autonomous-evo-l4",
+  "mode": "autonomous_diagnosis_ranking_and_rd",
+  "allow_code_edits": true,
+  "proxy_only": true,
+  "proxy_notice": "Modal NVIDIA L4 (SM 8.9, 24 GB) + Qwen/Qwen3-1.7B (BF16) is a cloud proxy environment; final Track 2 evaluation requires the organizer-designated edge hardware and model.",
+  "pinned_repo": {
+    "url": "https://github.com/InfiniTensor/InfiniLM.git",
+    "infinilm_sha": "1510c26127cefce87056cab15386e75e135e4aad",
+    "submodules": {
+      "third_party/InfiniCore": "ad96d79e263618b96e4f95ddc86ddcbb8aa9bf4f",
+      "third_party/InfiniCore/submodules/InfiniRT": "9efe3996ead72121413e17ea9edc0832a6316e64",
+      "third_party/InfiniCore/submodules/InfiniOps": "6d7d280180d10533698ec0bc5e98d907eb08b1f7",
+      "third_party/InfiniCore/submodules/InfiniCCL": "41d3cd01eecad1a4cd43f411630283d274e4759d"
+    }
+  },
+  "target": {
+    "probe_modal_app": "infinievo-v6-probes-l4",
+    "action_modal_app": "infinievo-v6-1-actions-l4",
+    "repo_query_modal_app": "infinievo-v3-l4",
+    "modal_profile": "modal2",
+    "model_id": "Qwen/Qwen3-1.7B",
+    "device": "cuda",
+    "gpu_expected": "NVIDIA L4",
+    "cuda_arch": "89",
+    "dtype": "bfloat16",
+    "accum_dtype": "float32",
+    "cache_type": "static",
+    "enable_graph": false,
+    "batch_size": 1,
+    "max_cache_len": 1024,
+    "num_blocks": 128,
+    "block_size": 64,
+    "enable_prefix_caching": false,
+    "attn_backend": "default",
+    "seed": 42
+  },
+  "workloads": {
+    "short_32_32": {
+      "batch": 1,
+      "input_len": 32,
+      "output_len": 32,
+      "prompt": "Explain why memory bandwidth limits autoregressive LLM decoding on edge devices."
+    },
+    "med_128_32": {
+      "batch": 1,
+      "input_len": 128,
+      "output_len": 32,
+      "prompt": "Summarize key optimization levers for edge LLM inference engines including KV cache layout, operator fusion, memory pooling, and reducing Python-to-C++ dispatch overhead across decode steps."
+    },
+    "long_512_32": {
+      "batch": 1,
+      "input_len": 512,
+      "output_len": 32,
+      "prompt": "Analyze the performance characteristics of prefill versus autoregressive decode in Transformer language models deployed on memory-constrained edge hardware with limited LPDDR bandwidth."
+    },
+    "concurrent_batch4": {
+      "batch": 4,
+      "input_len": 64,
+      "output_len": 32,
+      "prompts": [
+        "Explain why memory bandwidth limits autoregressive decoding on edge accelerators.",
+        "Describe how KV cache memory layout affects attention latency during long generation.",
+        "Compare static batching and continuous batching for small language models.",
+        "List the main stages of a Transformer decoder layer during token generation."
+      ]
+    }
+  },
+  "evaluation_metrics": {
+    "latency": ["ttft_ms", "tpot_ms", "e2e_ms"],
+    "throughput": ["single_request_tok_per_s", "concurrent_batch4_total_tok_per_s"],
+    "memory": ["load_phase_peak_vram_mb", "run_phase_peak_vram_mb", "host_rss_peak_mb"],
+    "correctness_policy": "Same hardware, model, precision (no dtype downgrade or quantization), frozen workloads/prompts/greedy sampling/enable_graph=False. Existing modules inside the InfiniLM tree (e.g., speculative decoding modules) may be invoked, fixed, and integrated. Changes that only flip an existing config switch/default are flagged config_only and do not count. Every SUBMIT must pass FP32-calibrated Teacher Forcing logits gate (cand vs FP32 <= 1.1x base vs FP32 on p99/mean/max/KL, 100% non-tie exact, tie in top-2); all lossless claims must additionally pass 100% character/token-exact greedy text match. Official evaluation baseline is always unmodified original InfiniLM."
+  },
+  "correctness_gate": {
+    "fp32_margin_pct": 10.0,
+    "tie_margin_threshold": 0.25,
+    "require_exact_greedy_for_lossless": true,
+    "paired_ab_ba_runs": 2
+  },
+  "knowledge_base": {
+    "version": "kb-v6.1-public-generic",
+    "path": "kb_v6/knowledge_cards_v6_1.json",
+    "max_cards_per_search": 3,
+    "inject_compact_index_max_bytes": 4096
+  },
+  "cross_run_memory": {
+    "enabled": true,
+    "source_run_dir": "runs_v6_1_v3/run_01",
+    "base_win_candidate_id": "cand_01",
+    "working_notes_file": "runs_v6_1_v3/run_01/reply_step_66.txt",
+    "official_eval_file": "runs_v6_1_v3/run_01/evidence/ev_108.json",
+    "provenance_note": "Agent's own verified self-evolution outputs from frozen-tool zero-intervention run runs_v6_1_v3/run_01 (cand_01 WIN and Agent's final working_notes)."
+  },
+  "budgets": {
+    "diag_max_decisions": 12,
+    "diag_max_readonly_tool_calls": 16,
+    "diag_max_new_gpu_probes": 6,
+    "diag_max_gpu_probe_seconds": 300.0,
+    "ranking_max_attempts": 3,
+    "rd_max_decisions": 75,
+    "max_builds": 16,
+    "max_submits": 4,
+    "max_wall_seconds": 14400.0,
+    "max_single_tool_return_bytes": 8192,
+    "max_cumulative_tool_return_bytes": 1572864,
+    "max_consecutive_no_new_evidence": 3,
+    "max_modal_spend_usd": 6.0
+  },
+  "funding_facts": {
+    "provider": "Modal",
+    "modal_profile": "modal2",
+    "funding_source": "Confirmed complimentary Modal free credit allowance",
+    "initial_free_allowance_usd": 30.0,
+    "remaining_allowance_basis": "Computed live from modal2 metered billing",
+    "session_budget_cap_usd": 6.0,
+    "approval_policy": "Calls within the session budget cap require no additional approval."
+  },
+  "agent": {
+    "model": "gpt-6.2-sol",
+    "cross_round_memory_starts_empty": false
+  }
+}

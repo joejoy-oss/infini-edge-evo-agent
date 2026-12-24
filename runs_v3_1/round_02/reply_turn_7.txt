@@ -1,6 +1,0 @@
-```json
-{
-  "decision": "abort",
-  "reason": "No sound candidate meeting the win bar is evidenced. The dominant decode cost is two gemvx kernel variants consuming 209.163 ms of 240.071 ms CUDA self time across 1,696 launches (87.1%). Qwen3 already uses fused QKV and GateUp projections (q_seq#12 csrc/layers/linear/fused_linear.cpp:201-223; q_seq#10 csrc/layers/mlp/mlp.cpp:60-73). The remaining verified fusion opportunity combines Q/K RoPE launches, but RotaryEmbedding accounts for only 2.018 ms, 0.84% of CUDA time (q_seq#24), so it cannot credibly reach the required 3% TPOT or 5% TTFT improvement. The paired RoPE API also adds no demonstrated reduction in the dominant gemvx workload (q_seq#19 csrc/layers/rotary_embedding/rope.hpp:74-80; q_seq#20 csrc/layers/rotary_embedding/rope.cpp:335-367)."
-}
-```

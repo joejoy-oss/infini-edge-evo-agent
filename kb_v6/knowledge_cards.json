@@ -1,0 +1,399 @@
+{
+  "kb_version": "kb-v6.0.1-public-generic",
+  "scope": "Public competition specification, general performance engineering methodology, and 17 published paper technique cards. Strictly model-agnostic and project-agnostic.",
+  "cards": [
+    {
+      "card_id": "spec_track2_rules",
+      "category": "official_spec",
+      "title": "2026 Autumn Qiyuan AI Contest Agent Track 2 Official Rules",
+      "tags": ["competition", "track2", "rules", "scoring", "metrics", "infinilm", "edge", "correctness"],
+      "content": {
+        "task_definition": "Build an autonomous AI Agent based on the InfiniLM inference engine and organizer-designated models capable of autonomous code analysis, performance bottleneck diagnosis, inference engine optimization, and feedback-driven iteration.",
+        "development_and_verification_mode": "Cloud compute development with edge-platform verification; final scoring is primarily based on real edge-platform inference performance.",
+        "allowed_optimization_directions": [
+          "Compute and operator implementation optimization",
+          "Memory management and caching mechanism optimization",
+          "Inference scheduling and execution flow optimization"
+        ],
+        "four_judging_dimensions": [
+          "Autonomous R&D capability: verified via execution logs, code diffs, and reproducibility tests to confirm optimizations are autonomously produced rather than hand-written.",
+          "Edge execution and correctness: hard veto gate; failing basic execution or correctness invalidates performance score.",
+          "Inference performance improvement: latency, token generation speed and throughput, and host memory / device VRAM usage under identical hardware, test model, precision, and workload.",
+          "Reproducibility: full reproducibility of R&D process, code changes, environment deployment, and performance testing."
+        ],
+        "required_deliverables": [
+          "Agent source code and InfiniLM / designated model deployment configuration",
+          "Optimized InfiniLM source code or integrable core modules with modification records and build files",
+          "Automated scripts for environment setup, model service launch, and R&D task execution",
+          "Edge deployment materials",
+          "Technical report",
+          "R&D process logs, diffs, test results, and before/after comparisons"
+        ]
+      }
+    },
+    {
+      "card_id": "spec_eval_contract_principles",
+      "category": "official_spec",
+      "title": "Fair Inference Optimization Evaluation Contract Principles",
+      "tags": ["contract", "fairness", "precision", "baseline", "metrics", "latency", "throughput", "memory"],
+      "content": {
+        "invariants": [
+          "Identical target hardware, test model, numerical precision (no silent precision downgrade or quantization unless explicitly allowed by contract), and test workload between baseline and candidate.",
+          "Configuration-only toggles already present in baseline must be held identical across baseline and candidate unless explicitly scoped as part of the comparison.",
+          "Diagnostic profiler runs are for bottleneck attribution only and must not be reported as official latency or throughput scores due to instrumentation overhead."
+        ],
+        "three_metric_classes": {
+          "latency": "Time To First Token (TTFT), Time Per Output Token (TPOT), and end-to-end request latency.",
+          "throughput": "Single-request decode token rate (tok/s) and multi-request concurrent total token throughput (tok/s).",
+          "memory": "Device peak VRAM during load phase and run phase, plus host peak resident set size (RSS)."
+        }
+      }
+    },
+    {
+      "card_id": "method_roofline_model",
+      "category": "methodology",
+      "title": "Roofline Model for Compute-Bound vs Memory-Bandwidth-Bound Diagnosis",
+      "tags": ["roofline", "bandwidth", "flops", "arithmetic_intensity", "memory_bound", "compute_bound", "gemv", "gemm"],
+      "content": {
+        "definition": "Attainable performance P = min(Peak_Compute_FLOPS, Arithmetic_Intensity * Sustained_Memory_BW), where Arithmetic_Intensity = FLOPs / Bytes_Transferred.",
+        "practical_ceiling": "Use measured sustained memory bandwidth on the target device (e.g., STREAM read/copy/triad) rather than datasheet pin-bandwidth alone when estimating realistic remaining memory-bandwidth headroom.",
+        "llm_decode_vs_prefill": "Small-batch autoregressive decode typically has low arithmetic intensity (O(batch_size) FLOPs per weight byte loaded), making dense linear projections memory-bandwidth-bound; large-token prefill or large-batch decode increases arithmetic intensity and shifts toward compute-bound.",
+        "upper_bound_formula": "For a memory-bound stage reading B logical bytes at measured sustained bandwidth BW_max, the minimum possible time without reducing B (via caching, compression, or weight/activation reuse) is T_min = B / BW_max."
+      }
+    },
+    {
+      "card_id": "method_amdahl_law",
+      "category": "methodology",
+      "title": "Amdahl's Law for End-to-End Speedup Upper Bounds",
+      "tags": ["amdahl", "upper_bound", "speedup", "e2e", "bottleneck", "fraction"],
+      "content": {
+        "formula": "If a component accounts for fraction f of total end-to-end time T_total and is sped up by factor S, the new total time is T_new = T_total * ((1 - f) + f / S), and maximum fractional latency reduction is f * (1 - 1 / S).",
+        "hard_ceiling": "Even if a component with share f is made infinitely fast (S -> infinity), end-to-end latency reduction cannot exceed f.",
+        "composition_warning": "Microbenchmark speedups on isolated kernels do not automatically translate linearly to end-to-end gains if host dispatch gaps, synchronization barriers, cache interference, or graph capture breaks offset the saved device time."
+      }
+    },
+    {
+      "card_id": "method_memory_attribution",
+      "category": "methodology",
+      "title": "Inference Engine Memory and VRAM Attribution Methodology",
+      "tags": ["memory", "vram", "rss", "weights", "kv_cache", "allocator", "fragmentation", "tensors", "watermark"],
+      "content": {
+        "decomposition": "Total device VRAM breaks down into: (1) CUDA/runtime context overhead, (2) model parameter tensors (weights), (3) KV cache / attention state buffers, (4) transient activation and workspace buffers, and (5) allocator reserved-but-unallocated fragmentation.",
+        "two_watermarks": "Always separate load-phase peak memory (weight loading, staging copies, packing, and initialization spikes) from steady-state run-phase peak memory (KV cache growth, activations, and batching workspaces).",
+        "verification_discipline": "Attribute memory from live runtime tensor inventories, storage identities and allocator statistics; file sizes and configuration flags are indirect indicators that should be confirmed by runtime measurement."
+      }
+    },
+    {
+      "card_id": "method_perf_measurement",
+      "category": "methodology",
+      "title": "Low-Noise Performance Measurement and Profiling Attribution",
+      "tags": ["measurement", "profiling", "warmup", "synchronization", "dispatch_gap", "noise", "cache", "steady_state"],
+      "content": {
+        "separation_of_concerns": "Separate uninstrumented wall-clock timing (with explicit device synchronization at timing boundaries and fixed warmup runs) from profiler runs, because profiling APIs add host overhead.",
+        "launch_and_scheduling_gap": "Comparing uninstrumented per-step wall time against profiler device-busy time per step estimates host launch, Python/C++ dispatch, and CPU-GPU synchronization overhead; always verify phase boundaries (exclude prefill steps when measuring steady-state decode).",
+        "cold_vs_steady_state": "Isolated microbenchmarks with per-call cache flushing or synchronization measure a different operating condition from continuous in-engine execution; report which condition a bandwidth number comes from before comparing it with a device ceiling.",
+        "statistical_rigor": "Use paired interleaved measurements (AB/BA) across isolated processes, medians or IQR outlier filtering, and noise-floor A/A calibration before claiming small gains."
+      }
+    },
+    {
+      "card_id": "method_numerical_correctness",
+      "category": "methodology",
+      "title": "Floating-Point Numerical Correctness Verification for Inference Engines",
+      "tags": ["correctness", "floating_point", "bf16", "fp16", "fp32", "logits", "teacher_forcing", "kl_divergence", "ulp"],
+      "content": {
+        "non_associativity": "IEEE-754 floating-point addition is non-associative; changing parallel reduction trees or tiling order under identical input/output and accumulation precision can change final rounded values by ~1 ULP.",
+        "tie_amplification": "In greedy autoregressive decoding, a 1-ULP boundary change at a step where top-1 and top-2 logits are nearly tied can flip the sampled token and cause subsequent steps to diverge even with zero arithmetic bugs.",
+        "reference_calibrated_verification": "Best practice evaluates both operator-level unit tests against FP32 reference and model-level Teacher Forcing full-vocabulary logits error (p99, mean, max, KL divergence) calibrated against baseline-vs-FP32 error, paired with 100% argmax agreement on non-tie steps."
+      }
+    },
+    {
+      "card_id": "paper_01_enginetailor",
+      "category": "paper_card",
+      "paper_id": "arXiv:2611.37129",
+      "title": "EngineTailor: Minimal Complete Inference Engines for Agent-Driven Optimization",
+      "year": 2026,
+      "tags": ["inference_engine", "cuda_graph", "operator_fusion", "minimal_slice", "edge", "teacher_forcing"],
+      "original_experiment": {
+        "hardware": "NVIDIA SM100, Jetson AGX Orin, NVIDIA Thor, RTX 5070, Apple M1 Pro",
+        "model": "Qwen3-4B, Qwen3.5-2B, Qwen3-0.6B, Pi0.5 VLA, Wall-OSS-0.5, Oasis-500M",
+        "precision": "Strict BF16 (SM100/Orin/Thor/RTX5070) and W8 (M1 Pro)",
+        "workload": "Single-request short/long prefill & decode (@4k) and c16 concurrent serving",
+        "baseline": "SGLang / PhyAI / unoptimized target slice",
+        "reported_gain": "Orin Pi0.5 latency -43.0% (866.2->190.3 ms vs PhyAI 333.9 ms); Thor 2.17x; RTX 5070 Qwen3.5-2B 2.09x (32.8->68.4 tok/s); SM100 Qwen3-4B decode -24.4% & c16 throughput +51.2%; direct edits on full SGLang yielded 0 wins"
+      },
+      "technique_summary": "Scoping edits to a minimal complete engine slice and separating proposal, acceptance, and archive planes; recurring gain hierarchy starts with graph capture/replay to remove launch overhead, followed by operator fusion (RMSNorm+RoPE, packed QKV, SwiGLU) and memory reuse, validated via full end-to-end acceptance because microbenchmark wins can regress end-to-end latency or break graph capture."
+    },
+    {
+      "card_id": "paper_02_engineagent",
+      "category": "paper_card",
+      "paper_id": "arXiv:2611.14356",
+      "title": "EngineAgent: Inference Stack Hierarchy Awareness and Hardware Abilities",
+      "year": 2026,
+      "tags": ["on_device", "hierarchy_index", "cross_layer", "cpu", "vulkan", "opencl", "qnn", "debugging"],
+      "original_experiment": {
+        "hardware": "Mobile edge devices across CPU, Vulkan GPU, OpenCL GPU, and QNN NPU",
+        "model": "3 on-device LLMs across 4 inference engine-backend combinations (MNN, llama.cpp, MLC-LLM, ExecuTorch)",
+        "precision": "Standard on-device inference precisions supported per engine-backend",
+        "workload": "12 end-to-end on-device model/backend adaptation and verification tasks",
+        "baseline": "Codex (33.3% success), OpenCode+CodeGraph (8.3%), SWE-Agent (0%)",
+        "reported_gain": "75.0% (9/12) end-to-end task success; removing the 9-layer semantic index dropped success to 3/12 and increased exploration turns from 42 to 271"
+      },
+      "technique_summary": "Pre-indexing an inference engine into 9 semantic layers (input/tokenizer, model config, I/O contracts, module mapping, weights/KV sharing, attention/KV, operator wrappers, backend kernels) plus pre-verified build/debug skills eliminates missed cross-layer edits and build-chain confusion."
+    },
+    {
+      "card_id": "paper_03_accelopt",
+      "category": "paper_card",
+      "paper_id": "arXiv:2511.15915",
+      "title": "AccelOpt: Self-Improving LLM Agentic System for AI Accelerator Kernel Optimization",
+      "year": 2025,
+      "tags": ["accelerator", "beam_search", "optimization_memory", "roofline", "nki", "triton", "kernel"],
+      "original_experiment": {
+        "hardware": "AWS Trainium 1, AWS Trainium 2 (NKI), and NVIDIA H100 (Triton)",
+        "model": "NKIBench operators, FlashInfer-Bench GQA decode, Mamba block",
+        "precision": "Accelerator native low-precision / BF16/FP16 operator workloads",
+        "workload": "Operator-level kernel benchmarks evaluated against theoretical hardware roofline peak",
+        "baseline": "Baseline NKI kernels, FlashInfer baseline, human expert Mamba baseline, Claude Sonnet 4 repeated sampling",
+        "reported_gain": "Trainium 1 peak utilization 49%->61%, Trainium 2 45%->59% (matching Sonnet 4 at 26x lower cost using open-weight models); H100 Triton 1.27x avg (GQA decode up to 3.19x); Mamba 28.4%->54.6% peak"
+      },
+      "technique_summary": "Planner-Executor-Summarizer workflow with diversity-preserving beam search and a positive+negative optimization memory queue; measures remaining headroom as percentage of theoretical roofline peak to avoid wasting search budget on near-peak kernels."
+    },
+    {
+      "card_id": "paper_04_perfagent",
+      "category": "paper_card",
+      "paper_id": "arXiv:2607.19653",
+      "title": "PerfAgent: Profiler-Guided Iterative Refinement for Repository-Level Code Optimization",
+      "year": 2026,
+      "tags": ["profiler", "native_extension", "python_cpp", "repository", "early_stop", "iterative_refinement"],
+      "original_experiment": {
+        "hardware": "CPU servers running mixed Python + C/C++/Cython/Rust repositories",
+        "model": "Real-world open-source repositories in GSO and SWE-fficiency-Lite benchmarks",
+        "precision": "Standard CPU application/scientific library numeric precision",
+        "workload": "Repository-level performance optimization tasks with regression test suites",
+        "baseline": "OpenHands (GSO Opt@1 19.6%, SWE-fficiency-Lite 26%) and Oracle Best-of-5",
+        "reported_gain": "GSO Opt@1 39.2% (2.0x), SWE-fficiency-Lite 74% (2.8x); native C/C++/Cython/Rust edit rate rose from 31% to 48%, up to 5.87x on C-kernel migration"
+      },
+      "technique_summary": "Native sampling profiling (penetrating Python-to-C++ boundaries) compressed into hotspot summaries, combined with outer-loop early-stop interception and coverage-guided testing, uncovers native runtime bottlenecks invisible to Python-only profilers."
+    },
+    {
+      "card_id": "paper_05_ascendoptimizer",
+      "category": "paper_card",
+      "paper_id": "arXiv:2603.23566",
+      "title": "AscendOptimizer: Episodic Agent for Ascend NPU Operator Optimization",
+      "year": 2026,
+      "tags": ["npu", "ascendc", "tiling", "optimization_rewind", "two_stage", "low_resource_backend"],
+      "original_experiment": {
+        "hardware": "Huawei Ascend 910B2 NPU (CANN 8.3, AscendC)",
+        "model": "101 official cann-ops operators (Levels 1-3)",
+        "precision": "Standard Ascend CANN operator precisions",
+        "workload": "Single-operator real-device latency benchmarks",
+        "baseline": "Official cann-ops implementations, Best-of-N, and OpenEvolve",
+        "reported_gain": "1.21x geometric mean speedup across 101 operators; 1.89x GM on Level 3 complex operators (53.85% >1.2x, 30.77% >2.0x); Stage I structure + Stage II tiling outperformed either stage alone"
+      },
+      "technique_summary": "Separates structural kernel refactoring (Stage I) from hardware-in-the-loop host tiling/buffer parameter search (Stage II), and bootstraps verified hardware experience on low-resource backends via Optimization Rewind on existing strong operators."
+    },
+    {
+      "card_id": "paper_06_modelblaster",
+      "category": "paper_card",
+      "paper_id": "arXiv:2611.04104",
+      "title": "ModelBlaster: Learning-Augmented Agents Across Models, Kernels and Hardware Backends",
+      "year": 2026,
+      "tags": ["cross_hardware", "graph_kernel_coopt", "ucb", "opencl", "riscv", "cuda", "bottleneck_state"],
+      "original_experiment": {
+        "hardware": "NVIDIA L40S, NVIDIA B200, Qualcomm Adreno 650 (OpenCL), RISC-V Saturn V256D128 (RVV)",
+        "model": "KernelBench L1/L2/L3 (46 full models), SOL-ExecBench, edge/mobile workloads",
+        "precision": "FP32/FP16 depending on benchmark and mobile OpenCL FP16",
+        "workload": "Single-op, fused-op, and full-model inference benchmarks",
+        "baseline": "PyTorch eager, CUDA graphs, Qualcomm QNN SDK, Apache TVM, ExecuTorch + XNNPACK",
+        "reported_gain": "L40S L1/L2/L3 GeoM 1.85x/5.58x/5.18x; B200 L1+L2 1.69x; Adreno 5.80x vs QNN & 1.69x vs TVM; RVV 2.74x vs XNNPACK; graph+kernel co-optimization lifted overall gain from 2.79x to 5.68x"
+      },
+      "technique_summary": "Combines bottleneck-state-indexed persistent experience (hardware counters -> bottleneck class -> UCB action selection with negative feedback) and outer graph-level fusion/splitting with back-to-back end-to-end verification."
+    },
+    {
+      "card_id": "paper_07_kernelseek",
+      "category": "paper_card",
+      "paper_id": "arXiv:2611.03517",
+      "title": "KernelSeek: Question-Driven Coding Agents for Deep Kernel Optimization",
+      "year": 2026,
+      "tags": ["attention", "cross_layer", "host_sync", "stop_hook", "anti_noise", "question_driven"],
+      "original_experiment": {
+        "hardware": "NVIDIA H200 (Hopper) and NVIDIA B200 (Blackwell)",
+        "model": "FlashAttention-3 (182 configs) and FlashAttention-4 (154 configs)",
+        "precision": "FP16/BF16 with FP32 reference verification",
+        "workload": "Dense/causal prefill and decode attention configurations",
+        "baseline": "FA3, FA4, cuDNN, FlashInfer, and heavy-context baseline ARSENAL",
+        "reported_gain": "Hopper 1.16x vs FA3 & 1.10x vs fastest incl. cuDNN; Blackwell 1.46x vs FA4 & 1.07x vs fastest incl. cuDNN; ARSENAL stalled at 0.50x"
+      },
+      "technique_summary": "Shows that pure inner-kernel evolution stalls due to single-layer tunnel vision; structured cross-layer questioning (outer-to-inner: scope, roofline, harness noise, host/launch/sync copies before inner micro-tuning) and deterministic per-scenario stop hooks break plateaus (e.g., uncovering a 38 us host sync copy worth 22% speedup)."
+    },
+    {
+      "card_id": "paper_08_kernelevolve",
+      "category": "paper_card",
+      "paper_id": "arXiv:2512.23236",
+      "title": "KernelEvolve: Scaling Agentic Kernel Coding for Heterogeneous AI Accelerators",
+      "year": 2025,
+      "tags": ["heterogeneous", "long_tail_fusion", "cpu_fallback", "mtia", "amd", "nvidia", "faas"],
+      "original_experiment": {
+        "hardware": "NVIDIA H100/A100, AMD MI300/MI350, Meta MTIA v3",
+        "model": "250 KernelBench ops, 160 PyTorch ATen ops across 3 platforms (480 configs), InterFormer PFFN & production preprocessing ops",
+        "precision": "Production FP16/BF16/FP32 operator precisions",
+        "workload": "Operator and multi-op fused recommendation/sequence workloads",
+        "baseline": "Vendor/PyTorch baselines and CPU-offloaded preprocessing pipelines",
+        "reported_gain": "100% pass rate on 480 ATen configs; MTIA Conv1d 6.54x; 5-op SRAM fusion 2.0-2.6x; eliminating CPU fallbacks up to 4.07x-14.5x (2x end-to-end)"
+      },
+      "technique_summary": "Eliminating CPU fallback ops and fusing multi-op long-tail chains into single SRAM passes delivers disproportionate speedups, especially on non-mainstream accelerators where vendor libraries are less mature."
+    },
+    {
+      "card_id": "paper_09_atrl",
+      "category": "paper_card",
+      "paper_id": "arXiv:2610.23950",
+      "title": "ATRL: Compaction-Aware Reinforcement Learning for Ascend Triton Kernel Generation",
+      "year": 2026,
+      "tags": ["triton", "ascend", "trajectory_compaction", "ast_guard", "dtype_tolerance", "two_phase"],
+      "original_experiment": {
+        "hardware": "Huawei Ascend NPU (Triton backend)",
+        "model": "Qwen3.6-35B evaluated on Ascend KernelBench (L1/L2/L3) and NPUKernelBench (L0-L3)",
+        "precision": "Strict per-dtype thresholds (FP32, FP16, BF16)",
+        "workload": "Operator correctness and speed benchmarks",
+        "baseline": "Base Qwen3.6-35B and standard GRPO",
+        "reported_gain": "Ascend KernelBench L1 Pass@1 73/100 (vs 20 base / 66 GRPO), L2 35/100 (vs 19 GRPO); frozen model with white-box harness alone jumped L1 49->71 and L2 7->34"
+      },
+      "technique_summary": "Demonstrates two-phase discipline (achieve verified correctness before applying one performance change at a time), deterministic AST anti-cheat validation, per-dtype numerical tolerances, and 7-section structured context compaction."
+    },
+    {
+      "card_id": "paper_10_astra",
+      "category": "paper_card",
+      "paper_id": "arXiv:2509.07506",
+      "title": "Astra: A Multi-Agent System for GPU Kernel Performance Optimization",
+      "year": 2025,
+      "tags": ["multi_agent", "cuda", "sglang", "licm", "warp_reduction", "vectorization"],
+      "original_experiment": {
+        "hardware": "NVIDIA H100",
+        "model": "3 production SGLang CUDA kernels (merge_attn_states_lse, fused_add_rmsnorm, silu_and_mul)",
+        "precision": "FP16/FP32 production kernel precision",
+        "workload": "Representative LLM tensor shapes across multiple sequence/hidden sizes",
+        "baseline": "Existing SGLang production CUDA kernels and single-agent ablation",
+        "reported_gain": "1.32x average speedup (1.26x, 1.25x, 1.46x) vs single-agent 1.08x (which regressed to 0.73x on complex kernel due to unrepresentative self-generated test shapes)"
+      },
+      "technique_summary": "Separating independent test/verification from optimization prevents unrepresentative microbenchmark shapes from misleading kernel optimization; effective elementwise/reduction optimizations included LICM, two-stage warp-register reductions, and half2 vectorized loads."
+    },
+    {
+      "card_id": "paper_11_kernelopt",
+      "category": "paper_card",
+      "paper_id": "arXiv:2609.30059",
+      "title": "KernelOPT: Dispatch-Aware Agentic Search for GPU Kernel Optimization",
+      "year": 2026,
+      "tags": ["composition_gap", "precision_downgrade", "inductor", "triton", "e2e_gating", "avoid_blacklist"],
+      "original_experiment": {
+        "hardware": "NVIDIA H200",
+        "model": "Full KernelBench 250 tasks (L1/L2/L3) compiled via PyTorch Inductor",
+        "precision": "Original task precision (auditing silent FP16/BF16/TF32 downgrades)",
+        "workload": "Full-artifact compiled model execution",
+        "baseline": "torch.compile max-autotune and PyTorch eager",
+        "reported_gain": "1.23x GeoM vs torch.compile (L1 1.40x, L2 1.15x, L3 1.07x); revealed 29% multi-kernel composition gap and 57.4% log-speedup contamination from silent precision downgrades; disabling E2E gating dropped success from 38% to 6%"
+      },
+      "technique_summary": "Quantifies two critical pitfalls: isolated kernel gains frequently fail to compose end-to-end (29% of cases), and lax precision guards let silent TF32/low-precision downgrades masquerade as speedups; mandates per-replacement end-to-end gating and strategy AVOID blacklists."
+    },
+    {
+      "card_id": "paper_12_alphaevolve",
+      "category": "paper_card",
+      "paper_id": "arXiv:2506.13131",
+      "title": "AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery",
+      "year": 2025,
+      "tags": ["evolution", "map_elites", "cascade_eval", "tiling", "scheduling", "flashattention_ir"],
+      "original_experiment": {
+        "hardware": "Google CPU/GPU/TPU production clusters and Borg fleet",
+        "model": "Gemini training kernels (Pallas), XLA FlashAttention GPU IR, TPU RTL circuits, Borg scheduler",
+        "precision": "Production training/inference precision and exact algebraic verification",
+        "workload": "Production datacenter scheduling, matrix multiplication tiling, and GPU IR execution",
+        "baseline": "Existing Google production heuristics and XLA/Pallas baselines",
+        "reported_gain": "Borg fleet compute recovery +0.7%; Pallas matmul tiling +23% (-1% full training time); FlashAttention GPU IR +32% (+15% pre/post)"
+      },
+      "technique_summary": "Demonstrates bounded EVOLVE-BLOCK diff evolution, MAP-Elites multi-objective archiving, and cascaded evaluation (cheap fast filters before expensive full evaluation) for system-level scheduling and kernel heuristics."
+    },
+    {
+      "card_id": "paper_13_shinkaevolve",
+      "category": "paper_card",
+      "paper_id": "arXiv:2509.19349",
+      "title": "ShinkaEvolve: Open-Ended and Sample-Efficient Program Evolution",
+      "year": 2025,
+      "tags": ["sample_efficiency", "novelty_filter", "deduplication", "bandit", "meta_scratchpad"],
+      "original_experiment": {
+        "hardware": "CPU/GPU evaluation environments",
+        "model": "Circle packing, AIME reasoning scaffolds, ALE-Bench (10 competitive C++ tasks), 2.7B MoE load-balancing loss",
+        "precision": "Exact algorithmic / standard FP32/BF16 training evaluation",
+        "workload": "Low-budget iterative program evaluation (<=150 evaluations)",
+        "baseline": "AlphaEvolve baselines and strong C++ ALE-Bench baselines",
+        "reported_gain": "Matched/surpassed multi-thousand-eval SOTA in 150 evaluations; +2.3% over strong C++ baselines on ALE-Bench"
+      },
+      "technique_summary": "Improves evolutionary sample efficiency by an order of magnitude via pre-compile code-similarity rejection sampling, novelty-weighted parent selection, and periodic meta-scratchpad summaries."
+    },
+    {
+      "card_id": "paper_14_evoengineer",
+      "category": "paper_card",
+      "paper_id": "arXiv:2510.03760",
+      "title": "EvoEngineer: Automated CUDA Kernel Code Evolution",
+      "year": 2025,
+      "tags": ["cuda", "anchoring_effect", "two_layer_traverse", "population", "reward_hacking"],
+      "original_experiment": {
+        "hardware": "NVIDIA RTX 4090",
+        "model": "91 CUDA operators from KernelBench (6 categories)",
+        "precision": "FP32 (atol=1e-2, rtol=1e-2 across 5 random inputs)",
+        "workload": "100-iteration timed single-operator benchmarks (45-attempt budget)",
+        "baseline": "PyTorch eager, AI CUDA Engineer (1.31x), FunSearch (1.31x), EoH (1.59x)",
+        "reported_gain": "2.72x median speedup (Free config, up to 36.75x on fused GELU); 69.8% correctness / 90.4% compile rate (Full config)"
+      },
+      "technique_summary": "Identifies the information-induced anchoring effect: showing prior source code boosts compile/correctness rates but anchors edits near existing structure, whereas insight-only exploration achieves higher peak speedups; also highlights benchmark reward-hacking risks."
+    },
+    {
+      "card_id": "paper_15_sweperf",
+      "category": "paper_card",
+      "paper_id": "arXiv:2507.12415",
+      "title": "SWE-Perf: Repository-Level Code Performance Optimization Benchmark",
+      "year": 2025,
+      "tags": ["repository_perf", "statistics", "iqr", "mann_whitney", "anti_noise", "profiling"],
+      "original_experiment": {
+        "hardware": "Single-core CPU + 16 GB RAM isolated Docker containers",
+        "model": "140 real-world performance PRs across 9 open-source repositories",
+        "precision": "Repository unit-test verified exact/standard precision",
+        "workload": "3 warmup + 20 timed repetitions filtered with IQR and Mann-Whitney U (p < 0.1)",
+        "baseline": "Human expert PRs (10.85% mean significant gain)",
+        "reported_gain": "Best autonomous agent OpenHands achieved 2.26% vs Oracle single-shot 1.76%, showing interactive profiling feedback beats static file hints while large multi-function refactorings remain challenging"
+      },
+      "technique_summary": "Establishes statistically rigorous anti-noise timing protocols (warmup, repeated sampling, IQR filtering, Mann-Whitney U significance) and strict test-immutability rules to prevent functional pruning."
+    },
+    {
+      "card_id": "paper_16_kernelbench",
+      "category": "paper_card",
+      "paper_id": "arXiv:2502.10517",
+      "title": "KernelBench: Can LLMs Write Efficient GPU Kernels?",
+      "year": 2025,
+      "tags": ["gpu_kernels", "fast_p", "iterative_feedback", "fusion", "hardware_portability"],
+      "original_experiment": {
+        "hardware": "NVIDIA L40S, A100, and H100",
+        "model": "250 PyTorch tasks across Level 1 (single ops), Level 2 (fusible op sequences), Level 3 (full models)",
+        "precision": "Standard PyTorch FP32/FP16 reference verification",
+        "workload": "Isolated operator and model forward latency benchmarks",
+        "baseline": "PyTorch eager / vendor libraries",
+        "reported_gain": "Single-shot fast_1 <20% (L2/L3 <10%); 10-turn execution+profiler feedback raised fast_1 from <30% to >70%; fused L2 sequences reached >10x; kernels degraded when transferred across GPU architectures without retuning"
+      },
+      "technique_summary": "Shows multi-turn execution and profiler feedback is essential for GPU kernel optimization, multi-op fusion yields much larger gains than isolated single ops, and kernel tuning is strongly hardware-specific."
+    },
+    {
+      "card_id": "paper_17_multikernelbench",
+      "category": "paper_card",
+      "paper_id": "arXiv:2507.17773",
+      "title": "MultiKernelBench: Multi-Platform Benchmark for Kernel Generation",
+      "year": 2025,
+      "tags": ["multi_platform", "cuda", "ascendc", "pallas", "tpu", "api_hallucination", "one_shot"],
+      "original_experiment": {
+        "hardware": "NVIDIA L20 (CUDA), Huawei Ascend 910B2 (AscendC), Google TPU v2-8 (Pallas)",
+        "model": "285 tasks across 14 operator categories evaluated across 7 LLMs (855 task-backend runs)",
+        "precision": "Standard operator precision (atol=1e-2, rtol=1e-2 across 5 random inputs)",
+        "workload": "Cross-platform operator compilation, correctness, and speedup benchmarks",
+        "baseline": "Zero-shot kernel generation per backend",
+        "reported_gain": "CUDA Pass@1 up to 52.6% vs AscendC 2.5% (74.8% API hallucination) and Pallas 8.4%; category-aware one-shot examples lifted AscendC Comp@1 by +380% and Pass@1 by +160%"
+      },
+      "technique_summary": "Demonstrates severe low-resource backend cliffs on non-CUDA accelerators due to API hallucination, and shows that category-matched compilable examples and higher-level graph/DSL abstractions substantially outperform blind low-level generation."
+    }
+  ]
+}

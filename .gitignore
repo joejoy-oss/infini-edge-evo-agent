@@ -8,3 +8,7 @@ __pycache__/
 .src_cache/
 kaggle/eval_candidate/
 
+
+# run directories are packed into runs_archive/*.tar.gz
+runs/
+runs_v*/
