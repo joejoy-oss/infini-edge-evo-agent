@@ -49,6 +49,15 @@ def md_to_html_body(md: str) -> str:
         line = lines[i]
         stripped = line.strip()
 
+        # Standalone image line: ![alt](src)
+        img_m = re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", stripped)
+        if img_m:
+            flush_para(para)
+            alt = html.escape(img_m.group(1))
+            out.append(f'<figure class="fig"><img src="{html.escape(img_m.group(2))}" alt="{alt}"></figure>')
+            i += 1
+            continue
+
         # Fenced code block
         if stripped.startswith("```"):
             flush_para(para)
@@ -277,6 +286,8 @@ a {
   color: #1d4ed8;
   text-decoration: none;
 }
+.fig { margin: 10px 0 14px; break-inside: avoid; page-break-inside: avoid; }
+.fig img { width: 100%; display: block; border: 1px solid #e2e8f0; border-radius: 6px; }
 hr {
   border: none;
   border-top: 1px solid #cbd5e1;

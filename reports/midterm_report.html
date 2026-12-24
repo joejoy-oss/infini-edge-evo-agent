@@ -131,6 +131,8 @@ a {
   color: #1d4ed8;
   text-decoration: none;
 }
+.fig { margin: 10px 0 14px; break-inside: avoid; page-break-inside: avoid; }
+.fig img { width: 100%; display: block; border: 1px solid #e2e8f0; border-radius: 6px; }
 hr {
   border: none;
   border-top: 1px solid #cbd5e1;
@@ -165,6 +167,7 @@ hr {
 <p>这说明，方向选错时，代码生成能力再强也拿不到大收益；而方向本应由智能体根据测量结果自己判断。因此在 v6 中，我们把原来由人完成的分析交给智能体，人只负责提供知识、工具和裁判：</p>
 <ul><li>先验知识：一个通用知识库，内容包括赛题规则、roofline 和 Amdahl 定律、显存归因方法，以及投机解码、权重共享、算子融合、启动开销等技术原理。知识库只讲原理、测量方法和适用条件，不写针对本模型或本引擎的结论。</li><li>探测工具：性能剖析、带宽探测、张量清单与逐位比对、配置读取、源码查询、计算器，以及可以在 GPU 上运行自写实验脚本的沙箱。</li><li>动手工具：在独立工作区内修改整个 InfiniLM 源码树（包括底层算子库），并支持增量编译、快速测速、正确性自检和回滚。</li><li>裁判：正式的成对评测和正确性门禁，智能体无权修改。</li></ul>
 <h3>3.4 v6 中智能体自己做了什么</h3>
+<figure class="fig"><img src="../docs/figures/autonomous_run.png" alt="一次自主研发运行"></figure>
 <p>诊断阶段（空记忆）：</p>
 <ul><li>智能体剖析了单请求和并发负载，并测量了读带宽。</li><li>列出全部张量后，它注意到 <code>lm_head.weight</code> 和 <code>model.embed_tokens.weight</code> 形状、类型相同，却分开存放。</li><li>它主动申请逐位比对，确认两者的 SHA-256 完全相同，算出可节省 593.5 MiB，约为峰值显存的 14%，于是决定先攻内存方向。</li></ul>
 <p>研发阶段：</p>
@@ -187,6 +190,7 @@ hr {
 <p>结论：</p>
 <ul><li>这项优化对任意长度的等长并发请求都有效；长度不等时安全回退，输出始终与原版一致。</li><li>它不能代表一般的在线服务场景。在线服务中的请求长度不等、陆续到达，命中率未知。</li></ul>
 <h2>四、智能体如何工作</h2>
+<figure class="fig"><img src="../docs/figures/architecture.png" alt="InfiniEvo 系统架构"></figure>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>组成</th><th>作用</th></tr></thead><tbody><tr><td>先验知识</td><td>通用知识库，每一步都附上索引</td><td>让智能体知道有哪些技术可选，以及怎样估算收益上界</td></tr><tr><td>探测工具</td><td>剖析、带宽、张量清单与比对、配置、源码查询、计算器、GPU 实验沙箱</td><td>回答时间和显存花在哪里、某个假设是否成立</td></tr><tr><td>动手工具</td><td>修改源码、编译、快速测速、正确性自检、回滚</td><td>在独立工作区内反复尝试；失败了自己修复或回滚</td></tr><tr><td>决策</td><td>补充证据、做实验、提交、终止</td><td>每个结论都要引用证据编号，由机器核对证据是否存在、是否一致</td></tr><tr><td>裁判</td><td>正式成对评测、正确性门禁</td><td>智能体无权修改；只有正式评测判定有效的候选才能留存</td></tr><tr><td>记录</td><td>哈希链账本、证据文件、花费账本、回放脚本</td><td>评审者可以独立重放和核对全过程</td></tr></tbody></table></div>
 <p>约束与防作弊措施：</p>
 <ul><li>评测侧冻结，包括工作负载、提示、采样方式、批大小、精度和 CUDA Graph 设置；禁止量化和降低精度。</li><li>只翻转已有配置开关的改动会单独标记，不计入智能体成绩。</li><li>预算由控制器强制执行，包括花费、墙钟时间、编译次数、提交次数和工具输出总量。</li><li>智能体在隔离环境中运行，不加载宿主机上的任何个人配置或指令文件；每一步都会核验这一点。</li></ul>
